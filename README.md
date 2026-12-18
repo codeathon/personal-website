@@ -14,17 +14,19 @@ No build step: `index.html` loads three.js and its addons from `vendor/`.
 ## Layout
 
 - `index.html`: the room, lighting, frames and navigation
-- `photos/`: each photo at full size (`NN-large.jpg`) and 1600 px (`NN-1600.jpg`)
+- `photos/`: **not in git.** Each photo at full size (`NN-large.jpg`) and 1600 px (`NN-1600.jpg`). On the server they live in `/var/www/media/photos/` and nginx serves them at `/photos/`. Locally, keep them in `photos/` next to `index.html` (ignored by git).
 - `models/`: furniture and floor (glTF), each with its `license.txt`
 - `textures/wall/`: wall material maps
 - `vendor/`: three.js and addons
 
 ## Deploy
 
-Served as static files by nginx on AWS Lightsail:
+Served as static files by nginx on AWS Lightsail. Code deploys automatically: a systemd timer on the server pulls `main` every minute.
+
+Photos are copied separately from the Mac:
 
 ```bash
-rsync -avz --delete --exclude .git --exclude README.md ./ ubuntu@SERVER_IP:/var/www/rohitainapure.com/
+rsync -avh --progress photos/ ubuntu@SERVER_IP:/var/www/media/photos/
 ```
 
 ## Credits

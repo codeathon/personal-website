@@ -1,2 +1,5 @@
 .DS_Store
 *.swp
+
+# Photos live on the server only (/var/www/media/photos), never in git
+photos/
