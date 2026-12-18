@@ -586,7 +586,7 @@ const DIM = [];
 let NIGHT = 1;   // below 1 (only in the opening) the room's lowest glow goes darker still, so the photos can't be made out
 scene.traverse(o => {
   if ((o.isSpotLight && o.userData.frameSpot) || o.userData.noDim) return;                                              // frame spots and the skylight run themselves
-  else if (o.isHemisphereLight) { const v = o.intensity; DIM.push({ set: k => o.intensity = .04 * NIGHT + (v - .04) * k }); }
+  else if (o.isHemisphereLight) { const v = o.intensity; DIM.push({ set: k => o.intensity = .07 * NIGHT + (v - .07) * k }); }
   else if (o.isLight) { const v = o.intensity; DIM.push({ set: k => o.intensity = v * k }); }
   if (o.isMesh && o.material.isMeshBasicMaterial && !o.userData.lens && !o.material.alphaMap) {                // recessed ceiling lights
     const on = o.material.color.clone(), off = new THREE.Color('#3a3936');
@@ -594,7 +594,7 @@ scene.traverse(o => {
   }
 });
 { const e = M.linen.emissiveIntensity, env = scene.environmentIntensity, x = renderer.toneMappingExposure;
-  DIM.push({ set: k => { M.linen.emissiveIntensity = e * k; scene.environmentIntensity = .03 * NIGHT + (env - .03) * k; renderer.toneMappingExposure = 1.1 * (.35 + .65 * NIGHT) + (x - 1.1) * k; } }); }
+  DIM.push({ set: k => { M.linen.emissiveIntensity = e * k; scene.environmentIntensity = .05 * NIGHT + (env - .05) * k; renderer.toneMappingExposure = 1.1 * (.35 + .65 * NIGHT) + (x - 1.1) * k; } }); }
 let roomLight = new URLSearchParams(location.search).get('lights') === 'room' ? 1 : 0, lightGoal = roomLight, roomStep = .035, lightsTouched = false;
 DIM.forEach(d => d.set(roomLight));
 const sw = document.getElementById('switch');
@@ -790,7 +790,7 @@ let introAt = null;                                    // times (ms) when each s
 if (INTRO) {
   frames.forEach(g => { g.userData.dark = true; g.userData.level = 0; });
   // it opens in near darkness: the shapes of the room, but not the photos; the light comes with the first spotlight
-  if (!roomLight) { NIGHT = .35; DIM.forEach(d => d.set(roomLight)); }
+  if (!roomLight) { NIGHT = .7; DIM.forEach(d => d.set(roomLight)); }
   camera.position.set(-2.25, 2.0, BACK + .3); lookNow.set(-.6, 1.45, 1.2); camera.lookAt(lookNow);
 }
 function startIntro() {
