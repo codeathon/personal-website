@@ -1,0 +1,11 @@
+Model Information:
+* title:	Wooden Floor
+* source:	https://sketchfab.com/3d-models/wooden-floor-1296c1bfec1242f79e8fec4dccf8b3cd
+* author:	Blaine Frazier (https://sketchfab.com/bncorley)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Wooden Floor" (https://sketchfab.com/3d-models/wooden-floor-1296c1bfec1242f79e8fec4dccf8b3cd) by Blaine Frazier (https://sketchfab.com/bncorley) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
