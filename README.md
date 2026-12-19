@@ -29,6 +29,21 @@ Photos are copied separately from the Mac:
 rsync -avh --progress photos/ ubuntu@SERVER_IP:/var/www/media/photos/
 ```
 
+## Gallery (baked, on the `baked-gallery` branch)
+
+`gallery/` is a second room: a white-cube gallery under a skylight, with its light computed in Blender (Cycles) and baked into textures, so it looks like the renders while running in any browser.
+
+- `gallery/room.json`: every surface of the room with its baked texture (`gallery/lm/`), the print slots with their baked light maps, the light fittings, and the bench (`gallery/bench.glb`, its lighting baked in).
+- Each print slot has a light map with no photo in it. The page multiplies the photo in (photo × light), so any set of photos can hang in this layout without baking again. Sets are listed in `SETS` in `gallery/index.html`; `?set=name` picks one.
+- Photos load from `/photos/` like the living room (`NN-1600.jpg` in the room, `NN-large.jpg` full size).
+
+To rebake (Blender 5.3 as a Python module, `pip install bpy opencv-python-headless`):
+
+```bash
+python tools/blender/bake_a.py 128        # about 15 minutes on 2 CPU cores; rewrites gallery/room.json, gallery/lm/ and gallery/bench.glb
+python tools/blender/gallery_a.py entry 1280 64 render.png   # a still render of the same room (needs photos/ locally)
+```
+
 ## Credits
 
 3D models, all CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/):

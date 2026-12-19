@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rohit Ainapure</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Photographs by Rohit Ainapure">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#1a1918;font:15px/1.4 system-ui,sans-serif;color:#1d1d1d}
+#stage{position:fixed;inset:0;cursor:grab}
+#stage.drag{cursor:grabbing}
+#stage canvas{display:block;width:100%;height:100%}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button{font:inherit;color:inherit;cursor:pointer}
+.turn{position:fixed;top:50%;width:52px;height:52px;margin-top:-26px;border:0;border-radius:50%;background:rgb(255 255 255/.82);box-shadow:0 2px 10px rgb(0 0 0/.18);display:grid;place-items:center}
+.turn:hover{background:#fff}
+#prevStop{left:18px}#nextStop{right:18px}
+.turn svg,#view button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);padding:8px 16px;border-radius:20px;background:rgb(255 255 255/.85);box-shadow:0 2px 10px rgb(0 0 0/.15);transition:opacity .6s;pointer-events:none;white-space:nowrap}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#1a1918;color:#bbb;transition:opacity .8s}
+:focus-visible{outline:3px solid #2f7bff;outline-offset:2px}
+#view{position:fixed;inset:0;background:#0d0d0d;display:grid;place-items:center;opacity:0;transition:opacity .35s}
+#view.on{opacity:1}
+#view img{max-width:calc(100vw - 140px);max-height:calc(100vh - 80px);box-shadow:0 18px 50px rgb(0 0 0/.6)}
+#view button{position:absolute;width:48px;height:48px;border:0;border-radius:50%;background:#2a2a2a;color:#fff;display:grid;place-items:center}
+#view button:hover{background:#3a3a3a}
+#close{top:18px;right:18px}#prev{left:18px;top:calc(50% - 24px)}#next{right:18px;top:calc(50% - 24px)}
+#info{position:fixed;left:12px;bottom:10px;width:22px;height:22px;padding:0;border:1px solid rgb(255 255 255/.35);border-radius:50%;background:rgb(0 0 0/.25);color:rgb(255 255 255/.7);font:italic 600 12px/20px Georgia,serif}
+#info:hover,#info[aria-expanded=true]{color:#fff;border-color:rgb(255 255 255/.7)}
+#credits{position:fixed;left:42px;bottom:8px;max-width:min(560px,calc(100vw - 60px));margin:0;padding:8px 11px;border-radius:6px;background:rgb(0 0 0/.6);font-size:11px;line-height:1.5;color:rgb(255 255 255/.8)}
+#credits a{color:inherit}
+@media(max-width:700px){#view img{max-width:100vw}#prev,#next{top:auto;bottom:24px}#prev{left:calc(50% - 60px)}#next{right:calc(50% - 60px)}.turn{top:auto;bottom:20px}#hint{bottom:86px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js","three/addons/":"../vendor/addons/"}}</script>
+</head>
+<body>
+<h1>Rohit Ainapure — photographs</h1>
+<div id="stage"></div>
+<button class="turn" id="prevStop" aria-label="Previous view"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button class="turn" id="nextStop" aria-label="Next view"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+<div id="hint">Drag to look around · click a photo to see it full size</div>
+<button id="info" type="button" aria-label="Credits" aria-expanded="false" aria-controls="credits">i</button>
+<p id="credits" hidden>3D model: <a href="https://sketchfab.com/3d-models/lowpoly-bench-a52f6f0bef614db48e13566128ae75ca" target="_blank" rel="noopener">“Lowpoly bench”</a> by <a href="https://sketchfab.com/octane2" target="_blank" rel="noopener">octane2</a>, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (lighting baked in) · wall texture: Poly Haven, CC0</p>
+<div id="view" hidden role="dialog" aria-modal="true" aria-label="Photo">
+  <img id="big" alt="">
+  <button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button id="prev" aria-label="Previous photo"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button id="next" aria-label="Next photo"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+</div>
+<div id="loading">Opening the gallery…</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+/* The room's light was computed in Blender (Cycles) and baked into textures: room.json lists every surface with its
+   baked texture. Each print has a baked light map instead, and its photo is multiplied in here, so any set of photos
+   can hang in this layout without baking again. */
+const PHOTOS = new URL('../photos/', location.href).href;            // NN-1600.jpg and NN-large.jpg, served from the server
+const SETS = {
+  'small-in-a-big-place': ['11', '01', '10', '02', '2479', '03', '04'],    // one photo per slot, in room.json's print order
+};
+const q = new URLSearchParams(location.search);
+const SET = SETS[q.get('set')] || SETS['small-in-a-big-place'];
+const ALT = { '11': 'A bison grazing in golden grass below snowy mountains', '01': 'Rohit with his bike beside two mountain goats',
+  '10': 'The Golden Gate Bridge above a seawall and breaking waves', '02': 'Sailboats on the bay with the city behind',
+  '2479': 'Sea stacks in the surf on the Oregon coast', '03': 'Two cyclists on a dirt road above a canyon', '04': 'A sunset over the ocean' };
+
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = +(q.get('exposure') || .9);
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#1a1918');
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, .05, 60);
+
+// one shader for everything that was baked: colour = decoded texture x scale (x photo, for prints)
+const VS = `varying vec2 vUv; varying vec2 vPhotoUv; attribute vec2 uv1;
+  void main(){ vUv = uv; vPhotoUv = uv1; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
+const FS = `uniform sampler2D map; uniform float scale; uniform sampler2D photo; uniform float hasPhoto; uniform vec4 crop;
+  varying vec2 vUv; varying vec2 vPhotoUv;
+  void main(){
+    vec3 c = pow(texture2D(map, vUv).rgb, vec3(2.2)) * scale;                       // baked light, linear
+    if (hasPhoto > .5) c *= texture2D(photo, crop.xy + vPhotoUv * crop.zw).rgb;      // the print, multiplied in
+    gl_FragColor = vec4(c, 1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
+const tl = new THREE.TextureLoader();
+let pending = 0; const done = () => { if (--pending === 0) ready(); };
+const tex = (url, srgb) => { pending++; const t = tl.load(url, done, undefined, done); if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; };
+const baked = (mapUrl, scale, photo = null, crop = [0, 0, 1, 1]) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS,
+  side: THREE.DoubleSide, uniforms: { map: { value: tex(mapUrl) }, scale: { value: scale }, photo: { value: photo },
+  hasPhoto: { value: photo ? 1 : 0 }, crop: { value: new THREE.Vector4(...crop) } } });
+
+function quad(corners, photoUv = null) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(corners.flat(), 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+  g.setAttribute('uv1', new THREE.Float32BufferAttribute(photoUv || [0, 0, 1, 0, 1, 1, 0, 1], 2));
+  g.setIndex([0, 1, 2, 0, 2, 3]); return g;
+}
+const V = a => new THREE.Vector3(...a);
+const prints = [];
+
+pending++;
+fetch('room.json').then(r => r.json()).then(room => {
+  for (const s of room.surfaces) scene.add(new THREE.Mesh(quad(s.corners), baked(s.map, s.scale)));
+  for (const s of room.emit) scene.add(new THREE.Mesh(quad(s.corners), new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(...s.color), side: THREE.DoubleSide })));
+  for (const b of room.boxes) {
+    const mn = V(b.min), mx = V(b.max), sz = mx.clone().sub(mn);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(sz.x), Math.abs(sz.y), Math.abs(sz.z)), new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(...b.color) }));
+    m.position.copy(mn.add(mx).multiplyScalar(.5)); scene.add(m);
+  }
+  const canMat = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(.02, .02, .02) });
+  for (const c of room.cans) {
+    const a = V(c.a), b = V(c.b), len = a.distanceTo(b);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(c.r, c.r, len, 24), canMat);
+    m.position.copy(a.clone().add(b).multiplyScalar(.5)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); scene.add(m);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(c.r * .7, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(3, 2.7, 2.3) }));
+    lens.position.copy(b.clone().add(b.clone().sub(a).normalize().multiplyScalar(.001)));
+    lens.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), b.clone().sub(a).normalize()); scene.add(lens);
+  }
+  room.prints.forEach((p, k) => {
+    const name = SET[k]; if (!name) return;
+    // photo UVs: left to right as a visitor faces the print, bottom to top, cropped to fill the slot ("cover")
+    const P = p.corners.map(V), n = P[1].clone().sub(P[0]).cross(P[3].clone().sub(P[0])).normalize();
+    const up = new THREE.Vector3(0, 1, 0), right = up.clone().cross(n).normalize();
+    const ctr = P.reduce((s, v) => s.add(v), new THREE.Vector3()).multiplyScalar(.25);
+    const w = p.width, h = p.width / p.aspect;
+    const uv1 = P.flatMap(v => { const d = v.clone().sub(ctr); return [d.dot(right) / w + .5, d.y / h + .5]; });
+    const photo = tex(PHOTOS + name + '-1600.jpg', true);
+    const mesh = new THREE.Mesh(quad(p.corners, uv1), baked(p.lm, p.scale, photo));
+    mesh.userData = { slot: k, name }; scene.add(mesh); prints.push(mesh);
+    photo.onUpdate = () => {                    // crop to the slot's shape once the photo's size is known
+      const ia = photo.image.width / photo.image.height, sa = p.aspect;
+      const cr = ia > sa ? [(1 - sa / ia) / 2, 0, sa / ia, 1] : [0, (1 - ia / sa) / 2, 1, ia / sa];
+      mesh.material.uniforms.crop.value.set(...cr); photo.onUpdate = null;
+    };
+  });
+  pending++;
+  new GLTFLoader().load(room.bench.file, gl => {
+    const m = baked(room.bench.map, room.bench.scale);
+    gl.scene.traverse(o => { if (o.isMesh) { o.material = m; if (!o.geometry.attributes.uv1) o.geometry.setAttribute('uv1', o.geometry.attributes.uv); } });
+    scene.add(gl.scene); done();
+  }, undefined, done);
+  done();
+});
+
+/* ---------- moving around: a few viewpoints, drag to look ---------- */
+const STOPS = [
+  { pos: [0.3, 1.6, 3.5], look: [0, 1.75, -4] },          // the entrance, facing the bison
+  { pos: [-1.2, 1.6, -1.0], look: [0.6, 1.5, -4] },        // close to the bison
+  { pos: [1.8, 1.6, 1.7], look: [-5, 1.5, 0.2] },          // the left wall
+  { pos: [-1.6, 1.6, 0.2], look: [5, 1.5, -0.2] },         // the right wall
+  { pos: [-1.5, 1.62, -3.2], look: [2.2, 1.6, 4.5] },      // looking back, to the doorway
+  { pos: [3.4, 1.62, 2.9], look: [-2.2, 1.55, -3.0] },     // across the room from the corner
+];
+let stop = 0, yaw = 0, pitch = 0, from = null, t0 = 0;
+const look = { pos: new THREE.Vector3(...STOPS[0].pos), dir: new THREE.Vector3(...STOPS[0].look).sub(new THREE.Vector3(...STOPS[0].pos)).normalize() };
+function go(i) {
+  stop = (i + STOPS.length) % STOPS.length; from = { pos: look.pos.clone(), dir: look.dir.clone() }; t0 = performance.now();
+  yaw = 0; pitch = 0;
+}
+document.getElementById('prevStop').onclick = () => go(stop - 1);
+document.getElementById('nextStop').onclick = () => go(stop + 1);
+addEventListener('keydown', e => { if (!view.hidden) return; if (e.key === 'ArrowLeft') go(stop - 1); if (e.key === 'ArrowRight') go(stop + 1); });
+
+let drag = null, moved = 0;
+stage.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw, pitch }; moved = 0; stage.classList.add('drag'); stage.setPointerCapture(e.pointerId); });
+stage.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved = Math.max(moved, Math.hypot(dx, dy));
+  yaw = THREE.MathUtils.clamp(drag.yaw + dx * .0035, -1.2, 1.2); pitch = THREE.MathUtils.clamp(drag.pitch + dy * .0025, -.45, .45); });
+stage.addEventListener('pointerup', e => { stage.classList.remove('drag'); if (drag && moved < 5) pick(e); drag = null; });
+
+const ray = new THREE.Raycaster();
+function pick(e) {
+  ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera);
+  const hit = ray.intersectObjects(prints)[0]; if (hit) openView(hit.object.userData.slot);
+}
+
+/* ---------- full-size photo ---------- */
+const view = document.getElementById('view'), big = document.getElementById('big'); let shown = 0;
+function show(k) { shown = (k + SET.length) % SET.length; const n = SET[shown]; big.src = PHOTOS + n + '-large.jpg'; big.alt = ALT[n] || ''; }
+function openView(k) { show(k); view.hidden = false; requestAnimationFrame(() => view.classList.add('on')); document.getElementById('close').focus(); }
+function closeView() { view.classList.remove('on'); setTimeout(() => view.hidden = true, 350); }
+document.getElementById('close').onclick = closeView;
+document.getElementById('prev').onclick = () => show(shown - 1);
+document.getElementById('next').onclick = () => show(shown + 1);
+addEventListener('keydown', e => { if (view.hidden) return; if (e.key === 'Escape') closeView(); if (e.key === 'ArrowLeft') show(shown - 1); if (e.key === 'ArrowRight') show(shown + 1); });
+
+{ const b = document.getElementById('info'), c = document.getElementById('credits');
+  const set = on => { c.hidden = !on; b.setAttribute('aria-expanded', on); };
+  b.onclick = e => { e.stopPropagation(); set(c.hidden); }; addEventListener('click', e => { if (!c.contains(e.target)) set(false); }); }
+
+/* ---------- frame loop ---------- */
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function frame(now) {
+  const s = STOPS[stop], tp = new THREE.Vector3(...s.pos), td = new THREE.Vector3(...s.look).sub(tp).normalize();
+  if (from) {
+    const t = Math.min(1, (now - t0) / 1600), k = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : ease(t);
+    look.pos.lerpVectors(from.pos, tp, k); look.dir.lerpVectors(from.dir, td, k).normalize(); if (t >= 1) from = null;
+  } else { look.pos.copy(tp); look.dir.copy(td); }
+  const d = look.dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw);
+  const side = d.clone().cross(new THREE.Vector3(0, 1, 0)).normalize(); d.applyAxisAngle(side, -pitch);
+  camera.position.copy(look.pos); camera.lookAt(look.pos.clone().add(d));
+  const vfov = innerWidth / innerHeight < 1 ? 78 : 62;     // a wide lens, like the renders; wider on a phone held upright
+  if (camera.fov !== vfov) { camera.fov = vfov; camera.updateProjectionMatrix(); }
+  renderer.render(scene, camera); requestAnimationFrame(frame);
+}
+function ready() { window.READY = true; const l = document.getElementById('loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 800);
+  setTimeout(() => { const h = document.getElementById('hint'); if (h) h.style.opacity = 0; }, 6000); }
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+window.go = go;
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
