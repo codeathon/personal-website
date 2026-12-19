@@ -33,10 +33,10 @@ rsync -avh --progress photos/ ubuntu@SERVER_IP:/var/www/media/photos/
 
 3D models, all CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/):
 
-- "Wooden Floor" by Blaine Frazier: https://sketchfab.com/3d-models/wooden-floor-1296c1bfec1242f79e8fec4dccf8b3cd
+- "Wooden Floor" by Blaine Frazier (planks recoloured): https://sketchfab.com/3d-models/wooden-floor-1296c1bfec1242f79e8fec4dccf8b3cd
 - "Monstera Deliciosa Potted Mid-Century plant" by Giora: https://sketchfab.com/3d-models/monstera-deliciosa-potted-mid-century-plant-1ab9bf841df04c07b1819be596327629
 - "Lowpoly bench" by octane2: https://sketchfab.com/3d-models/lowpoly-bench-a52f6f0bef614db48e13566128ae75ca
-- "Meuble TV" by Cedrazar: https://sketchfab.com/3d-models/meuble-tv-92d20cfc780c47c6bb2c59d1f21beb7b
+- "Meuble TV" by Cedrazar (re-textured with the bench's wood): https://sketchfab.com/3d-models/meuble-tv-92d20cfc780c47c6bb2c59d1f21beb7b
 
 three.js is MIT licensed.
 

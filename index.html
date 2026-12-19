@@ -34,7 +34,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #view button:hover{background:#3a3a3a}
 #close{top:18px;right:18px}#prev{left:18px;top:calc(50% - 24px)}#next{right:18px;top:calc(50% - 24px)}
 #count{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#8d8d8d;font-size:14px}
-#credits{position:fixed;left:12px;bottom:8px;margin:0;font-size:11px;color:rgb(255 255 255/.5);text-shadow:0 1px 2px rgb(0 0 0/.5)}#credits a{color:inherit}
+#info{position:fixed;left:12px;bottom:10px;width:22px;height:22px;padding:0;border:1px solid rgb(255 255 255/.35);border-radius:50%;background:rgb(0 0 0/.25);color:rgb(255 255 255/.7);font:italic 600 12px/20px Georgia,serif;cursor:pointer}#info:hover,#info[aria-expanded=true]{color:#fff;border-color:rgb(255 255 255/.7)}#info:focus-visible{outline:2px solid #fff;outline-offset:2px}#credits{position:fixed;left:42px;bottom:8px;max-width:min(560px,calc(100vw - 60px));margin:0;padding:8px 11px;border-radius:6px;background:rgb(0 0 0/.6);font-size:11px;line-height:1.5;color:rgb(255 255 255/.8)}#credits[hidden]{display:none}#credits a{color:inherit}
 @media(max-width:700px){#prev,#next{top:auto;bottom:40px}#prev{left:calc(50% - 60px)}#next{right:calc(50% - 60px)}#count{bottom:100px}.turn{top:auto;bottom:20px}#hint{bottom:86px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -47,7 +47,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 <button class="turn" id="nextWall" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
 <button id="switch" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><span>Lights on</span></button>
 <div id="hint">Click a photo to see it full size</div>
-<p id="credits">3D models: <a href="https://sketchfab.com/3d-models/wooden-floor-1296c1bfec1242f79e8fec4dccf8b3cd" target="_blank" rel="noopener">“Wooden Floor”</a> by <a href="https://sketchfab.com/bncorley" target="_blank" rel="noopener">Blaine Frazier</a> · <a href="https://sketchfab.com/3d-models/monstera-deliciosa-potted-mid-century-plant-1ab9bf841df04c07b1819be596327629" target="_blank" rel="noopener">“Monstera Deliciosa Potted Mid-Century plant”</a> by <a href="https://sketchfab.com/ChubbyPanda" target="_blank" rel="noopener">Giora</a> · <a href="https://sketchfab.com/3d-models/lowpoly-bench-a52f6f0bef614db48e13566128ae75ca" target="_blank" rel="noopener">“Lowpoly bench”</a> by <a href="https://sketchfab.com/octane2" target="_blank" rel="noopener">octane2</a> · <a href="https://sketchfab.com/3d-models/meuble-tv-92d20cfc780c47c6bb2c59d1f21beb7b" target="_blank" rel="noopener">“Meuble TV”</a> by <a href="https://sketchfab.com/cedragraphics" target="_blank" rel="noopener">Cedrazar</a> · all <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
+<button id="info" type="button" aria-label="Credits" aria-expanded="false" aria-controls="credits">i</button>
+<p id="credits" hidden>3D models: <a href="https://sketchfab.com/3d-models/wooden-floor-1296c1bfec1242f79e8fec4dccf8b3cd" target="_blank" rel="noopener">“Wooden Floor”</a> by <a href="https://sketchfab.com/bncorley" target="_blank" rel="noopener">Blaine Frazier</a> (recoloured) · <a href="https://sketchfab.com/3d-models/monstera-deliciosa-potted-mid-century-plant-1ab9bf841df04c07b1819be596327629" target="_blank" rel="noopener">“Monstera Deliciosa Potted Mid-Century plant”</a> by <a href="https://sketchfab.com/ChubbyPanda" target="_blank" rel="noopener">Giora</a> · <a href="https://sketchfab.com/3d-models/lowpoly-bench-a52f6f0bef614db48e13566128ae75ca" target="_blank" rel="noopener">“Lowpoly bench”</a> by <a href="https://sketchfab.com/octane2" target="_blank" rel="noopener">octane2</a> · <a href="https://sketchfab.com/3d-models/meuble-tv-92d20cfc780c47c6bb2c59d1f21beb7b" target="_blank" rel="noopener">“Meuble TV”</a> by <a href="https://sketchfab.com/cedragraphics" target="_blank" rel="noopener">Cedrazar</a> (re-textured) · all <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
 <div id="loading">Loading the room…</div>
 <div id="view" role="dialog" aria-modal="true" aria-label="Photo" hidden>
   <div id="framed"><div id="mat"><img id="big" alt=""></div></div>
@@ -818,6 +819,14 @@ if (new URLSearchParams(location.search).has('debug')) window.state = () => ({ I
 const introTick = now => { if (introAt) for (const [g, t] of introAt) if (g.userData.dark && now >= t) g.userData.dark = false; };
 if (new URLSearchParams(location.search).has('debug')) window.peek = (p, l, fov = 40) => { to = null; camera.position.set(...p); lookNow.set(...l); camera.lookAt(lookNow); camera.fov = fov; camera.updateProjectionMatrix(); };
 addEventListener('resize', () => { camera.aspect = stage.clientWidth / stage.clientHeight; renderer.setSize(stage.clientWidth, stage.clientHeight); if (!to) settle(); });
+</script>
+<script>
+// the small "i": shows and hides the credits line; Escape or a click elsewhere hides it
+{ const b = document.getElementById('info'), c = document.getElementById('credits');
+  const show = on => { c.hidden = !on; b.setAttribute('aria-expanded', on); };
+  b.addEventListener('click', e => { e.stopPropagation(); show(c.hidden); });
+  c.addEventListener('click', e => e.stopPropagation());
+  addEventListener('click', () => show(false)); addEventListener('keydown', e => { if (e.key === 'Escape') show(false); }); }
 </script>
 </body>
 </html>
