@@ -6,9 +6,11 @@ from mathutils import Vector
 VIEW = sys.argv[1] if len(sys.argv) > 1 else 'entry'
 RES = int(sys.argv[2]) if len(sys.argv) > 2 else 960
 SAMPLES = int(sys.argv[3]) if len(sys.argv) > 3 else 64
-OUT = sys.argv[4] if len(sys.argv) > 4 else f'/home/claude/blender/a-{VIEW}.png'
-PH = '/home/claude/room3d/site/photos/'
-WT = '/home/claude/room3d/site/textures/wall/'
+OUT = sys.argv[4] if len(sys.argv) > 4 else f'render-{VIEW}.png'
+import os
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+PH = os.path.join(REPO, 'photos') + '/'                       # NN-large.jpg (not in git: copy them here first)
+WT = os.path.join(REPO, 'textures', 'wall') + '/'
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scn = bpy.context.scene
@@ -183,7 +185,7 @@ for w, u, wd, f, ar in prints:
     else:              spot((3.6, u, H - .25), (X1, u, C), 36)
 
 # ---------- bench ----------
-bpy.ops.import_scene.gltf(filepath='/home/claude/room3d/site/models/bench/scene.gltf')
+bpy.ops.import_scene.gltf(filepath=os.path.join(REPO, 'models', 'bench', 'scene.gltf'))
 objs = [o for o in bpy.context.selected_objects]
 root = [o for o in objs if o.parent is None][0]
 bpy.context.view_layer.update()

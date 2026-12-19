@@ -40,8 +40,8 @@ rsync -avh --progress photos/ ubuntu@SERVER_IP:/var/www/media/photos/
 To rebake (Blender 5.3 as a Python module, `pip install bpy opencv-python-headless`):
 
 ```bash
-python tools/blender/bake_a.py 128        # about 15 minutes on 2 CPU cores; writes to /home/claude/blender/web
-python tools/blender/gallery_a.py entry 1280 64 render.png   # a still render of the same room, for comparison
+python tools/blender/bake_a.py 128        # about 15 minutes on 2 CPU cores; rewrites gallery/room.json, gallery/lm/ and gallery/bench.glb
+python tools/blender/gallery_a.py entry 1280 64 render.png   # a still render of the same room (needs photos/ locally)
 ```
 
 ## Credits

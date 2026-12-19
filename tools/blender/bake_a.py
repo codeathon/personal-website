@@ -2,19 +2,19 @@
 # Room surfaces are single planes. For each: an irradiance bake (direct + indirect light, many samples, low resolution,
 # denoised) times an albedo bake (surface colour only, one sample, high resolution) gives the final lit texture.
 # Each print gets an irradiance-only light map, so any photo can be multiplied in live.
-# Output: /home/claude/blender/web/ (room.json, lm/*.jpg, bench.glb)
+# Output: gallery/ in this repository (room.json, lm/*.jpg, bench.glb); set BAKE_OUT to write elsewhere.
 import bpy, bmesh, math, sys, json, os
 import numpy as np
 from mathutils import Vector, Matrix
 
-OUT = '/home/claude/blender/web'; os.makedirs(OUT + '/lm', exist_ok=True)
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))   # the repository root
+OUT = os.environ.get('BAKE_OUT', os.path.join(REPO, 'gallery')); os.makedirs(OUT + '/lm', exist_ok=True)
 SAMPLES = int(sys.argv[1]) if len(sys.argv) > 1 else 128
 IRR_PM, COL_PM, PRINT_PM = 60, 160, 110          # texels per metre
 QUICK = len(sys.argv) > 2 and sys.argv[2] == 'quick'
 if QUICK: IRR_PM, COL_PM, PRINT_PM = 20, 40, 30
 
-PH = '/home/claude/room3d/site/photos/'
-WT = '/home/claude/room3d/site/textures/wall/'
+WT = os.path.join(REPO, 'textures', 'wall') + '/'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scn = bpy.context.scene
 W, D, H = 10.0, 8.0, 4.6
@@ -189,7 +189,7 @@ for wall, u, wd, ar in LAYOUT:
     else: spot((3.6, u, H - .25), (X1, u, C), 36, 240)
 
 # ---------- bench ----------
-bpy.ops.import_scene.gltf(filepath='/home/claude/room3d/site/models/bench/scene.gltf')
+bpy.ops.import_scene.gltf(filepath=os.path.join(REPO, 'models', 'bench', 'scene.gltf'))
 bench_objs = list(bpy.context.selected_objects); root = [o for o in bench_objs if o.parent is None][0]
 def bbox():
     bpy.context.view_layer.update(); mn = Vector((1e9,) * 3); mx = Vector((-1e9,) * 3)
