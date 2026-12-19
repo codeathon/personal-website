@@ -151,7 +151,8 @@ world.node_tree.nodes['Background'].inputs['Color'].default_value = (.6, .62, .6
 # (the print plane sits 2 mm in front of its dark edge box, so the two never share a surface)
 C = 1.55
 LAYOUT = [('front', 0, 4.0, 2754/1070), ('left', 1.9, 1.35, 1.5), ('left', -.2, 1.35, 1.5), ('left', -2.3, 1.35, 1.5),
-          ('right', 2.3, 1.35, 1.5), ('right', .2, 1.35, 1.5), ('right', -1.9, 1.35, 1.5)]
+          ('right', 2.3, 1.35, 1.5), ('right', .2, 1.35, 1.5), ('right', -1.9, 1.35, 1.5),
+          ('back', -3.55, 1.25, 1.5), ('back', -1.75, 1.25, 1.5), ('back', .05, 1.25, 1.5)]   # left of the doorway (x 1.5 to 3.7)
 DEPTH = .048
 for k, (wall, u, wd, ar) in enumerate(LAYOUT):
     h = wd / ar; z0, z1 = C - h/2, C + h/2
@@ -163,6 +164,10 @@ for k, (wall, u, wd, ar) in enumerate(LAYOUT):
         rec = plane(f'print{k}', (X0 + DEPTH + .002, u - wd/2, z0), (X0 + DEPTH + .002, u + wd/2, z0), (X0 + DEPTH + .002, u - wd/2, z1), (1, 0, 0), printm, kind='print')
         box('sub', X0, X0 + DEPTH - .003, u - wd/2 + .02, u + wd/2 - .02, z0 + .02, z1 - .02, alu)
         box('edge', X0 + DEPTH - .003, X0 + DEPTH, u - wd/2, u + wd/2, z0, z1, black)
+    elif wall == 'back':   # a visitor faces -y here, so left to right runs towards -x
+        rec = plane(f'print{k}', (u + wd/2, Y0 + DEPTH + .002, z0), (u - wd/2, Y0 + DEPTH + .002, z0), (u + wd/2, Y0 + DEPTH + .002, z1), (0, 1, 0), printm, kind='print')
+        box('sub', u - wd/2 + .02, u + wd/2 - .02, Y0, Y0 + DEPTH - .003, z0 + .02, z1 - .02, alu)
+        box('edge', u - wd/2, u + wd/2, Y0 + DEPTH - .003, Y0 + DEPTH, z0, z1, black)
     else:
         rec = plane(f'print{k}', (X1 - DEPTH - .002, u + wd/2, z0), (X1 - DEPTH - .002, u - wd/2, z0), (X1 - DEPTH - .002, u + wd/2, z1), (-1, 0, 0), printm, kind='print')
         box('sub', X1 - DEPTH + .003, X1, u - wd/2 + .02, u + wd/2 - .02, z0 + .02, z1 - .02, alu)
@@ -172,6 +177,7 @@ for k, (wall, u, wd, ar) in enumerate(LAYOUT):
 # ---------- track lighting ----------
 for x in (-3.6, 3.6): box('track', x - .02, x + .02, -3.6, 3.6, H - .035, H, black)
 box('track', -3.3, 3.3, 2.9 - .02, 2.9 + .02, H - .035, H, black)
+box('track', -4.3, .8, -2.9 - .02, -2.9 + .02, H - .035, H, black)      # for the back wall
 def spot(pos, aim, size, power):
     bpy.ops.object.light_add(type='SPOT', location=pos); s = bpy.context.object
     s.data.energy = power; s.data.spot_size = math.radians(size); s.data.spot_blend = .45; s.data.shadow_soft_size = .03; s.data.color = (1, .93, .84)
@@ -186,6 +192,7 @@ for wall, u, wd, ar in LAYOUT:
     if wall == 'front':
         for du in (-1.2, 0, 1.2): spot((u + du, 2.9, H - .25), (u + du * .85, Y1, C), 34, 190)
     elif wall == 'left': spot((-3.6, u, H - .25), (X0, u, C), 36, 240)
+    elif wall == 'back': spot((u, -2.9, H - .25), (u, Y0, C), 36, 240)
     else: spot((3.6, u, H - .25), (X1, u, C), 36, 240)
 
 # ---------- bench ----------
@@ -286,7 +293,7 @@ COLORS = {'black_metal': [.018, .018, .018], 'alu': [.30, .30, .31], 'gap': [.00
 room = dict(
     surfaces=[dict(name=r['name'], corners=r['corners'], map=r['map'], scale=r['scale']) for r in PLANES if r['kind'] == 'surface'],
     emit=[dict(name=r['name'], corners=r['corners'], color=[LAY[0] * LAYS, LAY[1] * LAYS, LAY[2] * LAYS]) for r in PLANES if r['kind'] == 'emit'],
-    prints=[dict(slot=k, corners=r['corners'], lm=r['lm'], scale=r['scale'], aspect=r['aspect'], width=r['w']) for k, r in enumerate(PRINTS)],
+    prints=[dict(slot=k, wall=LAYOUT[k][0], corners=r['corners'], lm=r['lm'], scale=r['scale'], aspect=r['aspect'], width=r['w']) for k, r in enumerate(PRINTS)],
     boxes=[dict(min=b['min'], max=b['max'], color=COLORS.get(b['color'], [.05, .05, .05])) for b in BOXES],
     cans=CANS, bench=dict(file='bench.glb', map='lm/bench.jpg', scale=bench_scale),
 )
