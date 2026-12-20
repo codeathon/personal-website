@@ -39,8 +39,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 <body>
 <h1>Rohit Ainapure — photographs</h1>
 <div id="stage"></div>
-<button class="turn" id="prevStop" aria-label="Previous view"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-<button class="turn" id="nextStop" aria-label="Next view"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+<button class="turn" id="prevStop" aria-label="Turn to the wall on the left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button class="turn" id="nextStop" aria-label="Turn to the wall on the right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
 <div id="hint">Drag to look around · click a photo to see it full size</div>
 <button id="info" type="button" aria-label="Credits" aria-expanded="false" aria-controls="credits">i</button>
 <p id="credits" hidden>3D model: <a href="https://sketchfab.com/3d-models/lowpoly-bench-a52f6f0bef614db48e13566128ae75ca" target="_blank" rel="noopener">“Lowpoly bench”</a> by <a href="https://sketchfab.com/octane2" target="_blank" rel="noopener">octane2</a>, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (lighting baked in) · wall texture: Poly Haven, CC0</p>
@@ -60,13 +60,14 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
    can hang in this layout without baking again. */
 const PHOTOS = new URL('../photos/', location.href).href;            // NN-1600.jpg and NN-large.jpg, served from the server
 const SETS = {
-  'small-in-a-big-place': ['11', '01', '10', '02', '2479', '03', '04'],    // one photo per slot, in room.json's print order
+  'small-in-a-big-place': ['11', '01', '10', '02', '2479', '03', '04', '05', '06', '08'],    // one photo per slot, in room.json's print order
 };
 const q = new URLSearchParams(location.search);
 const SET = SETS[q.get('set')] || SETS['small-in-a-big-place'];
 const ALT = { '11': 'A bison grazing in golden grass below snowy mountains', '01': 'Rohit with his bike beside two mountain goats',
   '10': 'The Golden Gate Bridge above a seawall and breaking waves', '02': 'Sailboats on the bay with the city behind',
-  '2479': 'Sea stacks in the surf on the Oregon coast', '03': 'Two cyclists on a dirt road above a canyon', '04': 'A sunset over the ocean' };
+  '2479': 'Sea stacks in the surf on the Oregon coast', '03': 'Two cyclists on a dirt road above a canyon', '04': 'A sunset over the ocean',
+  '05': 'A cyclist racing past a blur of city lights', '06': 'A small boat on a wide river under big clouds', '08': 'A lone fisherman casting into the surf' };
 
 const stage = document.getElementById('stage');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -74,7 +75,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWid
 renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = +(q.get('exposure') || .9);
 stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#1a1918');
-const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, .05, 60);
+const camera = new THREE.PerspectiveCamera(innerWidth / innerHeight < 1 ? 78 : 62, innerWidth / innerHeight, .05, 60);   // a wide lens, like the renders; wider on a phone held upright
 
 // one shader for everything that was baked: colour = decoded texture x scale (x photo, for prints)
 const VS = `varying vec2 vUv; varying vec2 vPhotoUv; attribute vec2 uv1;
@@ -141,6 +142,7 @@ fetch('room.json').then(r => r.json()).then(room => {
       mesh.material.uniforms.crop.value.set(...cr); photo.onUpdate = null;
     };
   });
+  buildWalls(room);
   pending++;
   new GLTFLoader().load(room.bench.file, gl => {
     const m = baked(room.bench.map, room.bench.scale);
@@ -150,17 +152,35 @@ fetch('room.json').then(r => r.json()).then(room => {
   done();
 });
 
-/* ---------- moving around: a few viewpoints, drag to look ---------- */
-const STOPS = [
-  { pos: [0.3, 1.6, 3.5], look: [0, 1.75, -4] },          // the entrance, facing the bison
-  { pos: [-1.2, 1.6, -1.0], look: [0.6, 1.5, -4] },        // close to the bison
-  { pos: [1.8, 1.6, 1.7], look: [-5, 1.5, 0.2] },          // the left wall
-  { pos: [-1.6, 1.6, 0.2], look: [5, 1.5, -0.2] },         // the right wall
-  { pos: [-1.5, 1.62, -3.2], look: [2.2, 1.6, 4.5] },      // looking back, to the doorway
-  { pos: [3.4, 1.62, 2.9], look: [-2.2, 1.55, -3.0] },     // across the room from the corner
-];
+/* ---------- moving around: one viewpoint per wall, drag to look ---------- */
+// The arrows only turn to each wall in turn (front, right, back, left). Each viewpoint stands square to its wall, at the
+// distance where that wall's photos just fill the screen, so it adapts to the window's shape (a phone stands further back).
+const WALL_ORDER = ['front', 'right', 'back', 'left'];
+let walls = [], STOPS = [{ pos: [0, 1.6, 0], look: [0, 1.55, -4] }];
+function wallStops() {
+  if (!walls.length) return;
+  const vf = THREE.MathUtils.degToRad(camera.fov) / 2, hf = Math.atan(Math.tan(vf) * camera.aspect);
+  STOPS = walls.map(w => {
+    const d = Math.min(w.room - .5, Math.max((w.width / 2 + 1.0) / Math.tan(hf), (w.height / 2 + .9) / Math.tan(vf)));   // a metre of wall either side
+    return { pos: w.center.clone().addScaledVector(w.n, d).setY(1.6).toArray(), look: w.center.toArray() };
+  });
+}
+function buildWalls(room) {
+  const by = {};
+  for (const p of room.prints) (by[p.wall] ||= []).push(p);
+  walls = WALL_ORDER.filter(k => by[k]).map(k => {
+    const ps = by[k], P0 = ps[0].corners.map(V);
+    const n = P0[1].clone().sub(P0[0]).cross(P0[3].clone().sub(P0[0])).normalize(), right = new THREE.Vector3(0, 1, 0).cross(n).normalize();
+    const pts = ps.flatMap(p => p.corners.map(V)), along = pts.map(v => v.dot(right)), ys = pts.map(v => v.y);
+    const lo = Math.min(...along), hi = Math.max(...along), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const c = pts.reduce((s, v) => s.add(v), new THREE.Vector3()).multiplyScalar(1 / pts.length);
+    const center = c.addScaledVector(right, (lo + hi) / 2 - c.dot(right)).setY((y0 + y1) / 2);
+    return { name: k, n, center, width: hi - lo, height: y1 - y0, room: Math.abs(n.x) > .5 ? 10 : 8 };   // room: distance to the opposite wall
+  });
+  wallStops(); look.pos.set(...STOPS[0].pos); look.dir.set(...STOPS[0].look).sub(look.pos).normalize();
+}
 let stop = 0, yaw = 0, pitch = 0, from = null, t0 = 0;
-const look = { pos: new THREE.Vector3(...STOPS[0].pos), dir: new THREE.Vector3(...STOPS[0].look).sub(new THREE.Vector3(...STOPS[0].pos)).normalize() };
+const look = { pos: new THREE.Vector3(0, 1.6, 0), dir: new THREE.Vector3(0, 0, -1) };
 function go(i) {
   stop = (i + STOPS.length) % STOPS.length; from = { pos: look.pos.clone(), dir: look.dir.clone() }; t0 = performance.now();
   yaw = 0; pitch = 0;
@@ -206,13 +226,12 @@ function frame(now) {
   const d = look.dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw);
   const side = d.clone().cross(new THREE.Vector3(0, 1, 0)).normalize(); d.applyAxisAngle(side, -pitch);
   camera.position.copy(look.pos); camera.lookAt(look.pos.clone().add(d));
-  const vfov = innerWidth / innerHeight < 1 ? 78 : 62;     // a wide lens, like the renders; wider on a phone held upright
-  if (camera.fov !== vfov) { camera.fov = vfov; camera.updateProjectionMatrix(); }
   renderer.render(scene, camera); requestAnimationFrame(frame);
 }
 function ready() { window.READY = true; const l = document.getElementById('loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 800);
   setTimeout(() => { const h = document.getElementById('hint'); if (h) h.style.opacity = 0; }, 6000); }
-addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight;
+  camera.fov = camera.aspect < 1 ? 78 : 62; camera.updateProjectionMatrix(); wallStops(); });
 window.go = go;
 requestAnimationFrame(frame);
 </script>
