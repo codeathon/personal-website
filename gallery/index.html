@@ -17,6 +17,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .turn{position:fixed;top:50%;width:52px;height:52px;margin-top:-26px;border:0;border-radius:50%;background:rgb(255 255 255/.82);box-shadow:0 2px 10px rgb(0 0 0/.18);display:grid;place-items:center}
 .turn:hover{background:#fff}
 #prevStop{left:18px}#nextStop{right:18px}
+#overview{position:fixed;top:16px;right:16px;width:44px;height:44px;border:0;border-radius:50%;background:rgb(255 255 255/.82);box-shadow:0 2px 10px rgb(0 0 0/.18);display:grid;place-items:center}
+#overview:hover,#overview[aria-pressed=true]{background:#fff}
+#overview svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .turn svg,#view button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);padding:8px 16px;border-radius:20px;background:rgb(255 255 255/.85);box-shadow:0 2px 10px rgb(0 0 0/.15);transition:opacity .6s;pointer-events:none;white-space:nowrap}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#1a1918;color:#bbb;transition:opacity .8s}
@@ -40,6 +43,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <h1>Rohit Ainapure — photographs</h1>
 <div id="stage"></div>
 <button class="turn" id="prevStop" aria-label="Turn to the wall on the left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button id="overview" type="button" aria-pressed="false" aria-label="See the whole room" title="See the whole room"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 <button class="turn" id="nextStop" aria-label="Turn to the wall on the right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
 <div id="hint">Drag to look around · click a photo to see it full size</div>
 <button id="info" type="button" aria-label="Credits" aria-expanded="false" aria-controls="credits">i</button>
@@ -177,17 +181,40 @@ function buildWalls(room) {
     const center = c.addScaledVector(right, (lo + hi) / 2 - c.dot(right)).setY((y0 + y1) / 2);
     return { name: k, n, center, width: hi - lo, height: y1 - y0, room: Math.abs(n.x) > .5 ? 10 : 8 };   // room: distance to the opposite wall
   });
-  wallStops(); look.pos.set(...STOPS[0].pos); look.dir.set(...STOPS[0].look).sub(look.pos).normalize();
+  wallStops();
 }
-let stop = 0, yaw = 0, pitch = 0, from = null, t0 = 0;
-const look = { pos: new THREE.Vector3(0, 1.6, 0), dir: new THREE.Vector3(0, 0, -1) };
-function go(i) {
-  stop = (i + STOPS.length) % STOPS.length; from = { pos: look.pos.clone(), dir: look.dir.clone() }; t0 = performance.now();
-  yaw = 0; pitch = 0;
+/* Moving between views is a flight: each arrow lifts the camera up towards the skylight, sweeps across the room and
+   settles in front of the next wall. The page opens the same way, gliding down from high in a corner to the bison. */
+const OVERVIEW = { pos: [-3.7, 3.9, 3.5], look: [.8, .6, -1.8] };     // high in the corner behind the entrance, the whole room in view
+const OPENING = { pos: [.6, 4.15, 3.5], look: [0, .8, -3.6] };      // where the opening flight starts: high above the entrance
+const CENTRE = V([0, .7, -.3]);                                        // what the camera looks at as it passes over the room
+let stop = 0, yaw = 0, pitch = 0, anim = null;                         // stop: 0-3 a wall, -1 the overview
+const look = { pos: new THREE.Vector3(...OPENING.pos), at: new THREE.Vector3(...OPENING.look) };
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const poseOf = s => ({ pos: V(s.pos), at: V(s.look) });
+const target = () => poseOf(stop < 0 ? OVERVIEW : STOPS[stop]);
+const clampRoom = v => v.set(THREE.MathUtils.clamp(v.x, -4.2, 4.2), v.y, THREE.MathUtils.clamp(v.z, -3.4, 3.4));
+function fly(next, { dur = 3000 } = {}) {
+  const a = { pos: look.pos.clone(), at: look.at.clone() }; stop = next; const b = target();
+  // the top of the flight: up under the ceiling and back across the room, far enough to see both walls
+  const atMid = a.at.clone().add(b.at).multiplyScalar(.5).lerp(CENTRE, .45); atMid.y = .9;
+  const away = new THREE.Vector3(-atMid.x, 0, -atMid.z); if (away.lengthSq() < .01) away.set(0, 0, 1);
+  const top = clampRoom(away.normalize().multiplyScalar(3.4)); top.y = 4.0;
+  if (stop < 0) { top.copy(a.pos).lerp(b.pos, .5); top.y = Math.max(top.y, 3.6); atMid.copy(a.at).lerp(b.at, .5); }
+  anim = { path: new THREE.CatmullRomCurve3([a.pos, top, b.pos], false, 'centripetal'),
+           aim: new THREE.CatmullRomCurve3([a.at, atMid, b.at], false, 'centripetal'),
+           t0: performance.now(), dur: still.matches ? 1 : dur, yaw0: yaw, pitch0: pitch };
+  overviewBtn.setAttribute('aria-pressed', stop < 0);
 }
-document.getElementById('prevStop').onclick = () => go(stop - 1);
-document.getElementById('nextStop').onclick = () => go(stop + 1);
-addEventListener('keydown', e => { if (!view.hidden) return; if (e.key === 'ArrowLeft') go(stop - 1); if (e.key === 'ArrowRight') go(stop + 1); });
+let lastWall = 0;
+const go = i => { const n = ((i % STOPS.length) + STOPS.length) % STOPS.length; lastWall = n; fly(n); };
+const overviewBtn = document.getElementById('overview');
+overviewBtn.onclick = () => stop < 0 ? go(lastWall) : fly(-1, { dur: 2200 });
+document.getElementById('prevStop').onclick = () => go(stop < 0 ? lastWall : stop - 1);
+document.getElementById('nextStop').onclick = () => go(stop < 0 ? lastWall : stop + 1);
+addEventListener('keydown', e => { if (!view.hidden) return;
+  if (e.key === 'ArrowLeft') document.getElementById('prevStop').click(); if (e.key === 'ArrowRight') document.getElementById('nextStop').click();
+  if (e.key === 'ArrowUp' && stop >= 0) fly(-1, { dur: 2200 }); if (e.key === 'ArrowDown' && stop < 0) go(lastWall); });
 
 let drag = null, moved = 0;
 stage.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw, pitch }; moved = 0; stage.classList.add('drag'); stage.setPointerCapture(e.pointerId); });
@@ -217,22 +244,26 @@ addEventListener('keydown', e => { if (view.hidden) return; if (e.key === 'Escap
 
 /* ---------- frame loop ---------- */
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-function frame(now) {
-  const s = STOPS[stop], tp = new THREE.Vector3(...s.pos), td = new THREE.Vector3(...s.look).sub(tp).normalize();
-  if (from) {
-    const t = Math.min(1, (now - t0) / 1600), k = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : ease(t);
-    look.pos.lerpVectors(from.pos, tp, k); look.dir.lerpVectors(from.dir, td, k).normalize(); if (t >= 1) from = null;
-  } else { look.pos.copy(tp); look.dir.copy(td); }
-  const d = look.dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw);
+function frame() {
+  const now = performance.now();
+  if (anim) {
+    const t = Math.min(1, (now - anim.t0) / anim.dur), k = ease(t);
+    anim.path.getPoint(k, look.pos); anim.aim.getPoint(k, look.at);
+    yaw = anim.yaw0 * (1 - k); pitch = anim.pitch0 * (1 - k);          // any look-around eases back to straight ahead
+    if (t >= 1) anim = null;
+  } else if (opened) { const g = target(); look.pos.copy(g.pos); look.at.copy(g.at); }
+  const d = look.at.clone().sub(look.pos).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw);
   const side = d.clone().cross(new THREE.Vector3(0, 1, 0)).normalize(); d.applyAxisAngle(side, -pitch);
   camera.position.copy(look.pos); camera.lookAt(look.pos.clone().add(d));
   renderer.render(scene, camera); requestAnimationFrame(frame);
 }
-function ready() { window.READY = true; const l = document.getElementById('loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 800);
+let opened = false;                                                   // until the opening flight, hold the high view
+function ready() { window.READY = true; 
+  setTimeout(() => { lastWall = 0; opened = true; fly(0, { dur: 5200 }); }, 500); const l = document.getElementById('loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 800);
   setTimeout(() => { const h = document.getElementById('hint'); if (h) h.style.opacity = 0; }, 6000); }
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight;
   camera.fov = camera.aspect < 1 ? 78 : 62; camera.updateProjectionMatrix(); wallStops(); });
-window.go = go;
+window.go = go; window.fly = fly;
 requestAnimationFrame(frame);
 </script>
 </body>
