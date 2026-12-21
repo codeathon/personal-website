@@ -20,7 +20,7 @@ scn = bpy.context.scene
 W, D, H = 10.0, 8.0, 4.6
 X0, X1, Y0, Y1 = -W/2, W/2, -D/2, D/2
 SX, SY, WELL = 3.4, 2.4, .9
-DW, DH, DX = 2.2, 3.2, 2.6
+DW, DH, DOORS = 1.6, 2.7, [X0 + 1.25, X1 - 1.25]   # two doorways in the back wall: to the room before (-x) and after (+x)
 
 def mat(name):
     m = bpy.data.materials.new(name); m.use_nodes = True
@@ -105,28 +105,24 @@ G = .012
 plane('wall_front', (X0, Y1, G), (X1, Y1, G), (X0, Y1, H), (0, -1, 0), plaster)
 plane('wall_left', (X0, Y0, G), (X0, Y1, G), (X0, Y0, H), (1, 0, 0), plaster)
 plane('wall_right', (X1, Y0, G), (X1, Y1, G), (X1, Y0, H), (-1, 0, 0), plaster)
-plane('wall_back_a', (X0, Y0, G), (DX - DW/2, Y0, G), (X0, Y0, H), (0, 1, 0), plaster)
-plane('wall_back_b', (DX + DW/2, Y0, G), (X1, Y0, G), (DX + DW/2, Y0, H), (0, 1, 0), plaster)
-plane('wall_back_top', (DX - DW/2, Y0, DH), (DX + DW/2, Y0, DH), (DX - DW/2, Y0, H), (0, 1, 0), plaster)
-# doorway reveals (the wall is 25 cm thick)
+DA, DB = DOORS
+plane('wall_back_a', (X0, Y0, G), (DA - DW/2, Y0, G), (X0, Y0, H), (0, 1, 0), plaster)
+plane('wall_back_m', (DA + DW/2, Y0, G), (DB - DW/2, Y0, G), (DA + DW/2, Y0, H), (0, 1, 0), plaster)
+plane('wall_back_b', (DB + DW/2, Y0, G), (X1, Y0, G), (DB + DW/2, Y0, H), (0, 1, 0), plaster)
+# doorway reveals (the wall is 25 cm thick); while baking, the far side of each doorway is a dim glowing panel
 T_ = .25
-plane('door_l', (DX - DW/2, Y0 - T_, 0), (DX - DW/2, Y0, 0), (DX - DW/2, Y0 - T_, DH), (1, 0, 0), plaster)
-plane('door_r', (DX + DW/2, Y0 - T_, 0), (DX + DW/2, Y0, 0), (DX + DW/2, Y0 - T_, DH), (-1, 0, 0), plaster)
-plane('door_top', (DX - DW/2, Y0 - T_, DH), (DX + DW/2, Y0 - T_, DH), (DX - DW/2, Y0, DH), (0, 0, -1), plaster)
-plane('door_floor', (DX - DW/2, Y0 - T_, 0), (DX + DW/2, Y0 - T_, 0), (DX - DW/2, Y0, 0), (0, 0, 1), conc)
-# the second room
-R0, R1, RY = DX - 3, DX + 3, Y0 - 6
-plane('r2_floor', (R0, RY, 0), (R1, RY, 0), (R0, Y0 - T_, 0), (0, 0, 1), conc)
-plane('r2_ceil', (R0, RY, H), (R1, RY, H), (R0, Y0 - T_, H), (0, 0, -1), ceil_m)
-plane('r2_back', (R0, RY, 0), (R1, RY, 0), (R0, RY, H), (0, 1, 0), plaster)
-plane('r2_l', (R0, RY, 0), (R0, Y0 - T_, 0), (R0, RY, H), (1, 0, 0), plaster)
-plane('r2_r', (R1, RY, 0), (R1, Y0 - T_, 0), (R1, RY, H), (-1, 0, 0), plaster)
-plane('r2_front_a', (R0, Y0 - T_, 0), (DX - DW/2, Y0 - T_, 0), (R0, Y0 - T_, H), (0, -1, 0), plaster)
-plane('r2_front_b', (DX + DW/2, Y0 - T_, 0), (R1, Y0 - T_, 0), (DX + DW/2, Y0 - T_, H), (0, -1, 0), plaster)
-plane('r2_front_top', (DX - DW/2, Y0 - T_, DH), (DX + DW/2, Y0 - T_, DH), (DX - DW/2, Y0 - T_, H), (0, -1, 0), plaster)
+plug, n, l, _ = mat('plug'); em = n.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (1, .97, .92, 1); em.inputs['Strength'].default_value = .35
+l.new(em.outputs['Emission'], n['Material Output'].inputs['Surface'])
+for k, DX in enumerate(DOORS):
+    plane(f'wall_back_top{k}', (DX - DW/2, Y0, DH), (DX + DW/2, Y0, DH), (DX - DW/2, Y0, H), (0, 1, 0), plaster)
+    plane(f'door{k}_l', (DX - DW/2, Y0 - T_, 0), (DX - DW/2, Y0, 0), (DX - DW/2, Y0 - T_, DH), (1, 0, 0), plaster)
+    plane(f'door{k}_r', (DX + DW/2, Y0 - T_, 0), (DX + DW/2, Y0, 0), (DX + DW/2, Y0 - T_, DH), (-1, 0, 0), plaster)
+    plane(f'door{k}_top', (DX - DW/2, Y0 - T_, DH), (DX + DW/2, Y0 - T_, DH), (DX - DW/2, Y0, DH), (0, 0, -1), plaster)
+    plane(f'door{k}_floor', (DX - DW/2, Y0 - T_, 0), (DX + DW/2, Y0 - T_, 0), (DX - DW/2, Y0, 0), (0, 0, 1), conc)
+    plane(f'door{k}_plug', (DX - DW/2, Y0 - T_ - .01, 0), (DX + DW/2, Y0 - T_ - .01, 0), (DX - DW/2, Y0 - T_ - .01, DH), (0, 1, 0), plug, kind='hidden')
 # shadow-gap strips at the foot of the walls
 for nm, a, b, c, d in [('gap_f', X0, X1, Y1 - .006, Y1), ('gap_l', X0, X0 + .006, Y0, Y1), ('gap_r', X1 - .006, X1, Y0, Y1),
-                       ('gap_ba', X0, DX - DW/2, Y0, Y0 + .006), ('gap_bb', DX + DW/2, X1, Y0, Y0 + .006)]:
+                       ('gap_ba', X0, DA - DW/2, Y0, Y0 + .006), ('gap_bm', DA + DW/2, DB - DW/2, Y0, Y0 + .006), ('gap_bb', DB + DW/2, X1, Y0, Y0 + .006)]:
     box(nm, a, b, c, d, 0, G, gap)
 
 # ---------- daylight ----------
@@ -142,8 +138,6 @@ for j in range(1, 3):
 bpy.ops.object.light_add(type='AREA', location=(0, 0, H + WELL - .06))
 al = bpy.context.object; al.data.shape = 'RECTANGLE'; al.data.size = 2 * SX; al.data.size_y = 2 * SY
 al.data.energy = 600; al.data.color = (1, .975, .94); al.visible_camera = False
-bpy.ops.object.light_add(type='AREA', location=(DX, Y0 - 3.2, H - .05)); a2 = bpy.context.object
-a2.data.size = 4; a2.data.size_y = 4; a2.data.energy = 260; a2.data.color = (1, .97, .93)
 world = bpy.data.worlds.new('w'); scn.world = world; world.use_nodes = True
 world.node_tree.nodes['Background'].inputs['Color'].default_value = (.6, .62, .65, 1); world.node_tree.nodes['Background'].inputs['Strength'].default_value = .15
 
@@ -152,7 +146,7 @@ world.node_tree.nodes['Background'].inputs['Color'].default_value = (.6, .62, .6
 C = 1.55
 LAYOUT = [('front', 0, 4.0, 2754/1070), ('left', 1.9, 1.35, 1.5), ('left', -.2, 1.35, 1.5), ('left', -2.3, 1.35, 1.5),
           ('right', 2.3, 1.35, 1.5), ('right', .2, 1.35, 1.5), ('right', -1.9, 1.35, 1.5),
-          ('back', -3.55, 1.25, 1.5), ('back', -1.75, 1.25, 1.5), ('back', .05, 1.25, 1.5)]   # left of the doorway (x 1.5 to 3.7)
+          ('back', -1.85, 1.25, 1.5), ('back', 0, 1.25, 1.5), ('back', 1.85, 1.25, 1.5)]   # between the two doorways
 DEPTH = .048
 for k, (wall, u, wd, ar) in enumerate(LAYOUT):
     h = wd / ar; z0, z1 = C - h/2, C + h/2
@@ -177,7 +171,7 @@ for k, (wall, u, wd, ar) in enumerate(LAYOUT):
 # ---------- track lighting ----------
 for x in (-3.6, 3.6): box('track', x - .02, x + .02, -3.6, 3.6, H - .035, H, black)
 box('track', -3.3, 3.3, 2.9 - .02, 2.9 + .02, H - .035, H, black)
-box('track', -4.3, .8, -2.9 - .02, -2.9 + .02, H - .035, H, black)      # for the back wall
+box('track', -2.6, 2.6, -2.9 - .02, -2.9 + .02, H - .035, H, black)      # for the back wall
 def spot(pos, aim, size, power):
     bpy.ops.object.light_add(type='SPOT', location=pos); s = bpy.context.object
     s.data.energy = power; s.data.spot_size = math.radians(size); s.data.spot_blend = .45; s.data.shadow_soft_size = .03; s.data.color = (1, .93, .84)
@@ -245,7 +239,7 @@ def size(rec, pm): return max(8, int(round(rec['w'] * pm))), max(8, int(round(re
 
 import time; t0 = time.time()
 for rec in PLANES:
-    if rec['kind'] == 'emit': continue
+    if rec['kind'] in ('emit', 'hidden'): continue
     ob = rec['ob']
     if rec['kind'] == 'print':
         w, h = size(rec, PRINT_PM)
@@ -291,6 +285,8 @@ print('bench baked', round(time.time() - t0), 's')
 
 COLORS = {'black_metal': [.018, .018, .018], 'alu': [.30, .30, .31], 'gap': [.008, .008, .008]}
 room = dict(
+    title='Small in a big place', size=[W, H, D], exposure=.9, background='#E9E6E0',
+    doors=[dict(to=('prev', 'next')[k], center=T((DX, Y0 - T_, 0)), normal=T((0, -1, 0)), width=DW, height=DH) for k, DX in enumerate(DOORS)],
     surfaces=[dict(name=r['name'], corners=r['corners'], map=r['map'], scale=r['scale']) for r in PLANES if r['kind'] == 'surface'],
     emit=[dict(name=r['name'], corners=r['corners'], color=[LAY[0] * LAYS, LAY[1] * LAYS, LAY[2] * LAYS]) for r in PLANES if r['kind'] == 'emit'],
     prints=[dict(slot=k, wall=LAYOUT[k][0], corners=r['corners'], lm=r['lm'], scale=r['scale'], aspect=r['aspect'], width=r['w']) for k, r in enumerate(PRINTS)],
