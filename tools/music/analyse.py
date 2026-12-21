@@ -54,7 +54,9 @@ for s in ([] if os.path.exists(CACHE) else range(0, nfr, B)):
 
 np.savez(CACHE, f0=f0, ap=ap, rms=rms)
 db = 20 * np.log10(rms + 1e-6)
-voiced = (ap < .22) & (db > np.percentile(db, 30)) & (f0 > 70) & (f0 < 650)
+# voiced: periodic enough (YIN aperiodicity under APER) and louder than the quietest LOUD_PCT % of the performance
+LOUD_PCT = float(os.environ.get('LOUD_PCT', 15)); APER = float(os.environ.get('APER', .26))
+voiced = (ap < APER) & (db > np.percentile(db, LOUD_PCT)) & (f0 > 70) & (f0 < 650)
 cents_abs = 1200 * np.log2(np.maximum(f0, 1) / 55.0)            # cents above A1
 
 # ---------- tonic: fold to one octave, fit the notes of Yaman (Sa Re Ga Ma# Pa Dha Ni) ----------
@@ -157,6 +159,7 @@ for t0 in range(0, ncol, TILE):
 pc = np.where(v, np.round(c), -32768).astype('<i2'); pc.tofile(f'{out}/pitch.i16')
 (np.round(loud * 255).astype(np.uint8)).tofile(f'{out}/loud.u8')
 json.dump(dict(
+    offset=float(os.environ.get('OFFSET', 0)),   # where the analysis clock sits against the stream's: analysis time = playback time - offset
     fps=FPS, frames=int(nfr), duration=dur, tonic_hz=round(float(tonic_hz), 2), raga='Yaman',
     swaras=dict(names=NAMES, cents=SW, display=['Sa', 'Re', 'Ga', 'Ma♯', 'Pa', 'Dha', 'Ni']),
     pitch=dict(file='pitch.i16', unit='cents above middle Sa, int16, -32768 = silence'),
@@ -165,4 +168,4 @@ json.dump(dict(
     notes=[[round(a / FPS, 2), round((b + 1) / FPS, 2), s, o] for a, b, s, o in held],
     meends=[{k_.rstrip('_'): v_ for k_, v_ in m.items()} for m in meends],
 ), open(f'{out}/analysis.json', 'w'))
-print('tonic', round(float(tonic_hz), 1), 'Hz; voiced', round(float(v.mean()) * 100, 1), '%', flush=True)
+print('tonic', round(float(tonic_hz), 1), 'Hz; voiced', round(float(v.mean()) * 100, 1), '%; notes', len(held), 'meends', len(meends), flush=True)
