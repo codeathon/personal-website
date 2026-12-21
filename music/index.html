@@ -34,11 +34,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #deva{font:400 26px/1 "Kohinoor Devanagari","Noto Sans Devanagari","Devanagari Sangam MN",sans-serif;color:var(--dim);height:30px}
 #loudness{display:block;width:168px;height:120px;margin:10px auto 0}
 /* bottom: phrase trail, sargam roll, spectrum ribbon, and the controls */
-#notation{left:50%;bottom:86px;transform:translateX(-50%);width:min(1080px,calc(100vw - 40px));padding:10px 14px 12px}
-#phrase{height:30px;font:500 21px/30px "Iowan Old Style",Palatino,Georgia,serif;white-space:nowrap;overflow:hidden;display:flex;justify-content:flex-end;mask-image:linear-gradient(90deg,transparent,#000 22%)}
+#notation{left:50%;bottom:84px;transform:translateX(-50%);width:min(820px,calc(100vw - 40px));padding:6px 12px 8px}
+#phrase{height:24px;font:500 17px/24px "Iowan Old Style",Palatino,Georgia,serif;white-space:nowrap;overflow:hidden;display:flex;justify-content:flex-end;mask-image:linear-gradient(90deg,transparent,#000 22%)}
 #phrase span{margin-right:.55em;transition:opacity .3s}
-#roll{display:block;width:100%;height:210px}
-#spec{display:block;width:100%;height:42px;margin-top:6px;border-radius:6px}
+#roll{display:block;width:100%;height:112px}
+#spec{display:block;width:100%;height:24px;margin-top:4px;border-radius:5px}
 #bar{left:50%;bottom:18px;transform:translateX(-50%);width:min(1080px,calc(100vw - 40px));height:56px;display:flex;align-items:center;gap:12px;padding:0 10px}
 #play{width:38px;height:38px;border-radius:50%;border:0;background:var(--ink);color:#2a1a10;display:grid;place-items:center;flex:none}
 #play svg{width:16px;height:16px}
@@ -66,8 +66,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
   #bar{order:2;flex-wrap:wrap;height:auto;padding:8px 10px;gap:8px}
   #mixes{order:5;width:100%;justify-content:center}
   #notation{order:3}
-  #roll{height:180px}
+  #roll{height:130px}
   #map{order:4}#now{order:5}#show{order:6}
+  .panel.off{display:none}
   #map canvas{width:min(100%,260px);height:auto;aspect-ratio:1;margin:0 auto}
   }
 </style>
@@ -83,8 +84,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
   <h1>Raag Yaman · Dhrupad</h1>
   <p>Rohit Ainapure, voice · <span id="tonic"></span></p>
 </header>
-<section id="map" class="panel" aria-label="Raga map"><div class="label">Raga map: notes sung so far</div><canvas width="420" height="420"></canvas></section>
-<section id="now" class="panel" aria-label="Current note and loudness"><div class="label">Now singing</div>
+<section id="map" class="panel off" aria-label="Raga map"><div class="label">Raga map: notes sung so far</div><canvas width="420" height="420"></canvas></section>
+<section id="now" class="panel off" aria-label="Current note and loudness"><div class="label">Now singing</div>
   <div id="note" aria-live="off"></div><div id="deva"></div>
   <canvas id="loudness" width="336" height="240"></canvas><div class="label">Loudness</div></section>
 <section id="notation" class="panel" aria-label="Live sargam notation">
@@ -104,8 +105,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
   <label><input type="checkbox" data-for="notation" checked> Sargam and phrases</label>
   <label><input type="checkbox" data-for="spec" checked> Voice spectrum</label>
   <label><input type="checkbox" data-for="meend" checked> Meend markers</label>
-  <label><input type="checkbox" data-for="map" checked> Raga map</label>
-  <label><input type="checkbox" data-for="now" checked> Note and loudness</label>
+  <label><input type="checkbox" data-for="map"> Raga map</label>
+  <label><input type="checkbox" data-for="now"> Note and loudness</label>
 </section>
 <div id="loading">Lighting the lamps…</div>
 
@@ -192,7 +193,7 @@ addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' && e.target.
   if (e.key === 'ArrowLeft' && e.target === document.body) video.currentTime -= 5; if (e.key === 'ArrowRight' && e.target === document.body) video.currentTime += 5; });
 
 /* ---------- what to show ---------- */
-const show = { notation: true, spec: true, meend: true, map: true, now: true };
+const show = { notation: true, spec: true, meend: true, map: false, now: false };
 $('showbtn').onclick = () => { const on = $('show').classList.toggle('off'); $('showbtn').setAttribute('aria-expanded', !on); };
 for (const cb of document.querySelectorAll('#show input')) cb.onchange = () => {
   show[cb.dataset.for] = cb.checked;
@@ -241,14 +242,16 @@ function drawRoll(t) {
   // follow the voice: centre the window on where it has been singing lately, gently
   let sum = 0, n = 0; for (let s = t - PAST; s <= t + FUTURE; s += .1) { const c = pitchAt(s); if (c !== null) { sum += c; n++; } }
   if (n) centre += (sum / n - centre) * (Math.abs(sum / n - centre) > 900 ? 1 : .03);
-  LO = centre - 750; HI = centre + 750;
+  LO = centre - 650; HI = centre + 650;
   const x0 = G + (W - G) * PAST / (PAST + FUTURE);
   const X = s => x0 + (s - t) * (W - G) / (PAST + FUTURE), Y = c => H - 10 * d - (c - LO) / (HI - LO) * (H - 20 * d);
   rctx.clearRect(0, 0, W, H);
   // the notes of Yaman as lines, Sa stronger, names at the left
-  rctx.font = `${12 * d}px "Avenir Next", Helvetica, sans-serif`; rctx.textBaseline = 'middle';
+  rctx.font = `${11 * d}px "Avenir Next", Helvetica, sans-serif`; rctx.textBaseline = 'middle';
+  const tight = (H / d - 20) / ((HI - LO) / 100) < 12;
   for (let o = -2; o <= 2; o++) A.swaras.cents.forEach((c, i) => { const cc = c + 1200 * o; if (cc < LO + 30 || cc > HI - 30) return; const y = Y(cc);
     rctx.fillStyle = i === 0 ? 'rgb(240 192 106/.35)' : 'rgb(243 231 211/.10)'; rctx.fillRect(G, y - (i === 0 ? 1 : .5) * d, W - G, (i === 0 ? 2 : 1) * d);
+    if (tight && (i === 3 || i === 6)) return;              // in a short roll, Ma♯ and Ni sit a semitone from their neighbours: name the others
     rctx.fillStyle = i === 0 ? 'rgb(240 192 106/.9)' : 'rgb(243 231 211/.55)'; rctx.fillText(noteName(i, o), 4 * d, y); });
   // held notes as soft bars
   for (const [a, b, sw, o] of A.notes) { if (b < t - PAST || a > t + FUTURE) continue; const y = Y(A.swaras.cents[sw] + 1200 * o);
