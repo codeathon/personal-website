@@ -69,7 +69,16 @@ l.new(em.outputs['Emission'], n['Material Output'].inputs['Surface'])
 box('floor', X0 - .3, X1 + .3, Y0 - .3, Y1 + .3, -.2, 0, floorm)
 box('ceiling', X0 - .3, X1 + .3, Y0 - .3, Y1 + .3, H, H + .2, ceilm)
 for i in range(7): box('beam', X0, X1, Y0 + .5 + i * D / 7, Y0 + .66 + i * D / 7, H - .2, H, teak)        # dark wooden beams
-box('wall_front', X0 - .3, X1 + .3, Y1, Y1 + .3, 0, H, wallm); box('wall_back', X0 - .3, X1 + .3, Y0 - .3, Y0, 0, H, wallm)
+box('wall_back', X0 - .3, X1 + .3, Y0 - .3, Y0, 0, H, wallm)
+# the front wall, with a recess left of the screen for a portrait (PORTRAIT=path to the painting; no recess without it)
+PORTRAIT = os.environ.get('PORTRAIT', '')
+PX0, PX1, PZ0, PZ1 = -3.36, -2.36, .95, 2.32           # the recess opening
+if PORTRAIT:
+    box('wall_front', X0 - .3, PX0, Y1, Y1 + .3, 0, H, wallm); box('wall_front', PX1, X1 + .3, Y1, Y1 + .3, 0, H, wallm)
+    box('wall_front', PX0, PX1, Y1, Y1 + .3, 0, PZ0, wallm); box('wall_front', PX0, PX1, Y1, Y1 + .3, PZ1, H, wallm)
+    box('recess_back', PX0, PX1, Y1 + .26, Y1 + .3, PZ0, PZ1, wallm)
+else:
+    box('wall_front', X0 - .3, X1 + .3, Y1, Y1 + .3, 0, H, wallm)
 # side walls with two deep niches each, a diya burning in every niche
 NICHES = [-1.2, 1.4]
 for side, x in (('left', X0), ('right', X1)):
@@ -90,6 +99,29 @@ for side, x in (('left', X0), ('right', X1)):
         bpy.ops.mesh.primitive_uv_sphere_add(radius=.012, location=(dx, y, 1.125)); f = bpy.context.object; f.name = 'flame'; f.scale.z = 2.2; f.data.materials.append(fl)
         bpy.ops.object.light_add(type='POINT', location=(dx - sgn * .03, y, 1.16)); pl = bpy.context.object
         pl.data.energy = 9; pl.data.color = (1, .62, .3); pl.data.shadow_soft_size = .02; pl['room'] = True
+
+if PORTRAIT:
+    PXC, PW, PH = (PX0 + PX1) / 2, .66, .88                # the canvas, 3:4
+    pz0 = PZ0 + .17; py = Y1 + .2                           # hung on the back of the recess, above the diya
+    box('recess_sill', PX0 - .05, PX1 + .05, Y1 - .05, Y1 + .26, PZ0 - .05, PZ0, teak)
+    gilt = plain('gilt frame', '#8A6328', .4, .55)
+    FW = .045
+    for (x0, x1, z0, z1) in ((PXC - PW/2 - FW, PXC + PW/2 + FW, pz0 - FW, pz0), (PXC - PW/2 - FW, PXC + PW/2 + FW, pz0 + PH, pz0 + PH + FW),
+                             (PXC - PW/2 - FW, PXC - PW/2, pz0, pz0 + PH), (PXC + PW/2, PXC + PW/2 + FW, pz0, pz0 + PH)):
+        box('portrait_frame', x0, x1, py - .03, py + .03, z0, z1, gilt)
+    pm, pn, pl_, pp = mat('portrait'); tex = pn.new('ShaderNodeTexImage'); tex.image = bpy.data.images.load(PORTRAIT)
+    pl_.new(tex.outputs['Color'], pp.inputs['Base Color']); pp.inputs['Roughness'].default_value = .55   # a little varnish sheen
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(PXC, py - .01, pz0 + PH / 2), rotation=(math.radians(90), 0, 0))
+    pic = bpy.context.object; pic.name = 'portrait'; pic.scale = (PW, PH, 1); pic.data.materials.append(pm)
+    # the diya on the sill, in front of the portrait
+    dx, dy = PXC, Y1 + .06
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=.05, location=(dx, dy, PZ0 + .03)); d = bpy.context.object; d.scale.z = .45
+    d.data.materials.append(plain('clay', '#7A3E1E', .9))
+    fl, fn, flk, _ = mat('flame'); fe = fn.new('ShaderNodeEmission'); fe.inputs['Color'].default_value = (1, .62, .25, 1); fe.inputs['Strength'].default_value = 40
+    flk.new(fe.outputs['Emission'], fn['Material Output'].inputs['Surface'])
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=.012, location=(dx, dy, PZ0 + .075)); f = bpy.context.object; f.name = 'flame'; f.scale.z = 2.2; f.data.materials.append(fl)
+    bpy.ops.object.light_add(type='POINT', location=(dx, dy - .04, PZ0 + .11)); pl = bpy.context.object
+    pl.data.energy = 12; pl.data.color = (1, .62, .3); pl.data.shadow_soft_size = .02; pl['room'] = True
 
 # the stage: a low teak takht with a white gaddi and bolsters, against the front wall under the screen
 TY0, TY1 = Y1 - 1.9, Y1 - .05
@@ -148,7 +180,11 @@ from bpy_extras.object_utils import world_to_camera_view
 bpy.context.view_layer.update()
 corners = [Vector((-SW/2, Y1 - .07, SZ)), Vector((SW/2, Y1 - .07, SZ)), Vector((SW/2, Y1 - .07, SZ + SH)), Vector((-SW/2, Y1 - .07, SZ + SH))]
 px = [[round(v.x, 5), round(1 - v.y, 5)] for v in (world_to_camera_view(scn, cam, p) for p in corners)]   # 0..1, from the top left
-json.dump(dict(width=WIDTH, height=WIDTH * 9 // 16, screen=px, note='screen corners: bottom-left, bottom-right, top-right, top-left'),
+extra = {}
+if PORTRAIT:
+    pc = [Vector((PXC - PW/2, py, pz0)), Vector((PXC + PW/2, py, pz0)), Vector((PXC + PW/2, py, pz0 + PH)), Vector((PXC - PW/2, py, pz0 + PH)), Vector((PXC, Y1 - .05, PZ0 - .05))]
+    extra['portrait'] = [[round(v.x, 5), round(1 - v.y, 5)] for v in (world_to_camera_view(scn, cam, p) for p in pc)]   # 4 corners, then the sill's front edge
+json.dump(dict(width=WIDTH, height=WIDTH * 9 // 16, screen=px, **extra, note='screen corners: bottom-left, bottom-right, top-right, top-left'),
           open(f'{OUT}/baithak.json', 'w'), indent=1)
 
 # pass 1: the room with the screen dark
