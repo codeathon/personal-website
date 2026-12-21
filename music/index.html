@@ -26,7 +26,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #title{left:20px;top:18px;padding:12px 16px}
 #title h1{margin:0;font:600 19px/1.2 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;letter-spacing:.01em}
 #title p{margin:3px 0 0;color:var(--dim);font-size:13px}
-#back{position:fixed;right:20px;top:18px;padding:9px 14px;border-radius:20px;background:var(--glass);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:13px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 /* left: the raga map; right: the note and loudness */
 #map{left:20px;top:112px;padding:12px;width:236px}
 #map canvas{width:210px;height:210px;display:block}
@@ -63,16 +62,14 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
   #room img,#spill{display:none}
   #video{position:relative;width:100%;height:100%;transform:none!important}
   #bigplay{left:50%!important;top:50%!important}
-  .panel,#back{position:relative;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;width:auto!important;margin:8px 10px 0}
-  #title{order:0;margin-top:10px}
+  .panel,  #title{order:0;margin-top:10px}
   #bar{order:2;flex-wrap:wrap;height:auto;padding:8px 10px;gap:8px}
   #mixes{order:5;width:100%;justify-content:center}
   #notation{order:3}
   #roll{height:180px}
   #map{order:4}#now{order:5}#show{order:6}
   #map canvas{width:min(100%,260px);height:auto;aspect-ratio:1;margin:0 auto}
-  #back{order:7;align-self:flex-start}
-}
+  }
 </style>
 </head>
 <body>
@@ -86,7 +83,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
   <h1>Raag Yaman · Dhrupad</h1>
   <p>Rohit Ainapure, voice · <span id="tonic"></span></p>
 </header>
-<a id="back" href="../gallery/">Gallery</a>
 <section id="map" class="panel" aria-label="Raga map"><div class="label">Raga map: notes sung so far</div><canvas width="420" height="420"></canvas></section>
 <section id="now" class="panel" aria-label="Current note and loudness"><div class="label">Now singing</div>
   <div id="note" aria-live="off"></div><div id="deva"></div>
