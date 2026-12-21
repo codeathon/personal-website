@@ -1,0 +1,23 @@
+{
+ "width": 1920,
+ "height": 1080,
+ "screen": [
+  [
+   0.37702,
+   0.57361
+  ],
+  [
+   0.62556,
+   0.57394
+  ],
+  [
+   0.62292,
+   0.32641
+  ],
+  [
+   0.37955,
+   0.33203
+  ]
+ ],
+ "note": "screen corners: bottom-left, bottom-right, top-right, top-left"
+}

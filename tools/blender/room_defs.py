@@ -39,7 +39,7 @@ ROOMS = {
     W=6.2, D=12.0, H=3.9, wall='limewash', wallc='#ECE6DA', floor='oak', floorc='#C9B79C', ceil='#F1EDE6',
     clerestory=True, sun=(-35, 0, -55), sunpow=3.2, sky=1.0, spotpow=150, spotc=(1, .94, .86), expo=-.6,
     prints={'front': [('DSC02268', 1.5, 2.3)],
-            'left': [('DSC00524', 1.5, 1.25), ('DSC02473', .667, 1.35), ('DSC02487', 1.5, 1.25)],
+            'left': [('DSC03292', 1.5, 1.25), ('DSC00524', 1.5, 1.25), ('DSC02473', .667, 1.35), ('DSC02487', 1.5, 1.25)],
             'right': [('DSC03206', 1.5, 1.25), ('DSC02044', 1.5, 1.25)]},
     margin={'left': (2.2, .9), 'right': (3.2, 2.0)}, C=1.5,
     cam=((1.2, -5.3, 1.6), (-.4, 6, 1.5), 19), bench=('driftwood', (.9, 1.0))),

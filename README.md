@@ -65,6 +65,21 @@ python tools/blender/rooms.py beach entry 1400 96 beach.png   # a still render o
 
 Their photos are named after the camera file (`DSC02268-1600.jpg`, `DSC02268-large.jpg`, `IMG_8292-1600.jpg`, ...) and go in the same `photos/` folder as room 1's.
 
+## Music (`/music/`)
+
+A baithak (a small music room) rendered in Blender, with the performance playing on the screen at the front. Around it,
+drawn from the video's own clock so they stay in step: the pitch of the voice against the notes of the raga (live
+sargam), meends marked as they happen, the last phrase written out in sargam, a raga map of the notes sung so far,
+loudness, and a spectrum ribbon of the voice. The audio mix can be switched while it plays.
+
+- `music/index.html`: the page; `music/room/`: the room (base.jpg, spill.jpg for the screen's light, baithak.json for the screen's corners), made by `tools/blender/baithak.py`
+- the video, audio and analysis are not in git: they live on the server in `/var/www/media/music/yaman-dhrupad/`
+  (`master.m3u8`, `v1080/ v720/ v480/` video, one folder per audio mix, `analysis/`), served at `/media/`
+- `tools/music/`: `align.py` (how far each mix is offset from the video), `grade.py` (the colour grade, as `grade.cube`),
+  `encode.sh` (HLS video sizes and audio mixes), `analyse.py` (pitch, tonic, notes, meends, loudness, spectrum)
+
+For a local preview, link the media folder into the clone: `mkdir -p media/music && ln -s /path/to/hls media/music/yaman-dhrupad`.
+
 ## Credits
 
 3D models, all CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/):

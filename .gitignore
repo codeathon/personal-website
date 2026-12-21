@@ -3,3 +3,6 @@
 
 # Photos live on the server only (/var/www/media/photos), never in git
 photos/
+__pycache__/
+*.pyc
+media/
