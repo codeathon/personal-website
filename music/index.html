@@ -180,10 +180,10 @@ if (Hls.isSupported()) {
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const playIcon = $('playicon');
 function syncButtons() { const p = video.paused; playIcon.setAttribute('d', p ? 'M6 4l14 8-14 8z' : 'M6 4h4v16H6zM14 4h4v16h-4z');
-  $('play').setAttribute('aria-label', p ? 'Play' : 'Pause'); $('bigplay').classList.toggle('gone', !p && video.currentTime > 0); }
+  $('play').setAttribute('aria-label', p ? 'Play' : 'Pause'); $('bigplay').classList.toggle('gone', !p); }
 const toggle = () => video.paused ? video.play() : video.pause();
 $('play').onclick = toggle; $('bigplay').onclick = toggle; video.onclick = toggle;
-video.addEventListener('play', syncButtons); video.addEventListener('pause', syncButtons);
+for (const ev of ['play', 'playing', 'pause', 'ended']) video.addEventListener(ev, syncButtons);
 const seek = $('seek'); let seeking = false;
 seek.addEventListener('input', () => { seeking = true; video.currentTime = +seek.value; });
 seek.addEventListener('change', () => { seeking = false; });
