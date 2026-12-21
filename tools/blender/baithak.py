@@ -98,7 +98,7 @@ soft_box('gaddi', -1.82, 1.82, TY0 + .06, TY1 - .02, .34, .43, cloth, .05)
 bolster('bolster_back', -1.6, 1.6, TY1 - .2, .55, .13, maroon)
 bolster('bolster_l', -1.75, -1.25, TY0 + .45, .53, .1, maroon); bolster('bolster_r', 1.25, 1.75, TY0 + .45, .53, .1, maroon)
 # the screen: 16:9, in a dark teak frame on the front wall
-SW, SH, SZ = 3.3, 3.3 * 9 / 16, 1.0
+SW = float(os.environ.get('SCREEN_W', 3.3)); SH, SZ = SW * 9 / 16, float(os.environ.get('SCREEN_Z', 1.0))   # screen width (m) and the height of its bottom edge
 box('frame', -SW/2 - .12, SW/2 + .12, Y1 - .06, Y1, SZ - .12, SZ + SH + .12, teak)
 scr = box('screen', -SW/2, SW/2, Y1 - .07, Y1 - .06, SZ, SZ + SH, screenm)
 # audience: the rug, and white floor mattresses along the sides
