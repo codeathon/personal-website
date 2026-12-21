@@ -142,7 +142,7 @@ function homography(w, h, pts) {
   a = x1 - x0 + g * x1; b = x3 - x0 + hh * x3; c = x0; d = y1 - y0 + g * y1; e = y3 - y0 + hh * y3; f = y0;
   return `matrix3d(${a / w},${d / w},0,${g / w},${b / h},${e / h},0,${hh / h},0,0,1,0,${c},${f},0,1)`;
 }
-const ZOOM = Math.min(2, Math.max(1, +new URLSearchParams(location.search).get('zoom') || 1));   // how close the seat is to the screen
+const ZOOM = Math.min(2, Math.max(1, +new URLSearchParams(location.search).get('zoom') || 1.25));   // how close the seat is to the screen (?zoom=1 is the full room)
 function layout() {
   if (document.body.classList.contains('full')) {      // full screen: leave room under the video for the notation and the bar
     const top = $('notation').classList.contains('off') ? $('bar').getBoundingClientRect().top : $('notation').getBoundingClientRect().top;

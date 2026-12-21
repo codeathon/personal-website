@@ -89,6 +89,9 @@ def wall_material(kind, hexc):
     elif kind == 'clay':        # hand-troweled clay: broader swirls, visible trowel relief
         cloud = noise(1.4, 8, .65, 1.5); var = .17
         bump_src = noise(5, 10, .72, 3.5); bstr, bdist = .25, .006; rough = .9
+    elif kind == 'adobe':       # hand-packed mud plaster: big soft lumps, trowel swirls and fine grit
+        cloud = noise(1.1, 8, .7, 1.2); var = .32
+        bump_src = noise(2.4, 4, .55, .9); bstr, bdist = 1.0, .06; rough = .96
     else:                       # smooth plaster, matte
         cloud = noise(1.2, 6, .55, .5); var = .06
         bump_src = noise(40, 6, .6, 0); bstr, bdist = .04, .001; rough = .88
@@ -96,7 +99,11 @@ def wall_material(kind, hexc):
     l.new(cloud.outputs['Fac'], ramp.inputs['Fac']); l.new(ramp.outputs['Color'], p.inputs['Base Color'])
     p.inputs['Roughness'].default_value = rough
     bp = n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = bstr; bp.inputs['Distance'].default_value = bdist
-    l.new(bump_src.outputs['Fac'], bp.inputs['Height']); l.new(bp.outputs['Normal'], p.inputs['Normal'])
+    l.new(bump_src.outputs['Fac'], bp.inputs['Height'])
+    if kind == 'adobe':         # a second, finer layer: trowel strokes and sand grains over the lumps
+        fine = noise(22, 10, .75, 2.5); bf = n.new('ShaderNodeBump'); bf.inputs['Strength'].default_value = .45; bf.inputs['Distance'].default_value = .006
+        l.new(fine.outputs['Fac'], bf.inputs['Height']); l.new(bf.outputs['Normal'], bp.inputs['Normal'])
+    l.new(bp.outputs['Normal'], p.inputs['Normal'])
     return m
 
 def floor_material(kind, hexc):

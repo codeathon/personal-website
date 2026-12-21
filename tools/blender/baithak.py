@@ -30,7 +30,7 @@ def bolster(name, x0, x1, y, z, r, m):
     bpy.ops.object.shade_smooth(); return ob
 
 # ---------- materials ----------
-wallm = wall_material('limewash', '#A47C5B')                 # warm ochre lime, like an old haveli
+wallm = wall_material(os.environ.get('WALL', 'adobe'), '#A47C5B')                 # warm ochre mud plaster, hand-packed like an old haveli
 floorm = floor_material('timber', '#3B2416')                 # dark worn teak
 def plain(name, hexc, rough=.8, metal=0, sheen=0):
     m, n, l, p = mat(name); p.inputs['Base Color'].default_value = L(hexc); p.inputs['Roughness'].default_value = rough
@@ -98,8 +98,10 @@ soft_box('gaddi', -1.82, 1.82, TY0 + .06, TY1 - .02, .34, .43, cloth, .05)
 bolster('bolster_back', -1.6, 1.6, TY1 - .2, .55, .13, maroon)
 bolster('bolster_l', -1.75, -1.25, TY0 + .45, .53, .1, maroon); bolster('bolster_r', 1.25, 1.75, TY0 + .45, .53, .1, maroon)
 # the screen: 16:9, in a dark teak frame on the front wall
-SW = float(os.environ.get('SCREEN_W', 3.3)); SH, SZ = SW * 9 / 16, float(os.environ.get('SCREEN_Z', 1.0))   # screen width (m) and the height of its bottom edge
-box('frame', -SW/2 - .12, SW/2 + .12, Y1 - .06, Y1, SZ - .12, SZ + SH + .12, teak)
+SW = float(os.environ.get('SCREEN_W', 4.0)); SH, SZ = SW * 9 / 16, float(os.environ.get('SCREEN_Z', .74))   # screen width (m) and the height of its bottom edge
+FR = float(os.environ.get('FRAME', .035))      # frame border width (m)
+framem = teak if FR >= .1 else plain('sheesham', '#5A3820', .5)   # a thin frame in a mid-brown wood, so it doesn't merge with the dark beams
+box('frame', -SW/2 - FR, SW/2 + FR, Y1 - .06, Y1, SZ - FR, SZ + SH + FR, framem)
 scr = box('screen', -SW/2, SW/2, Y1 - .07, Y1 - .06, SZ, SZ + SH, screenm)
 # audience: the rug, and white floor mattresses along the sides
 rug = bpy.data.meshes.new('rug'); rug.from_pydata([(-2.6, -2.9, .012), (2.6, -2.9, .012), (2.6, TY0 - .25, .012), (-2.6, TY0 - .25, .012)], [], [(0, 1, 2, 3)])
