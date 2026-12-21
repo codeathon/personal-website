@@ -34,11 +34,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #deva{font:400 26px/1 "Kohinoor Devanagari","Noto Sans Devanagari","Devanagari Sangam MN",sans-serif;color:var(--dim);height:30px}
 #loudness{display:block;width:168px;height:120px;margin:10px auto 0}
 /* bottom: phrase trail, sargam roll, spectrum ribbon, and the controls */
-#notation{left:50%;bottom:84px;transform:translateX(-50%);width:min(820px,calc(100vw - 40px));padding:6px 12px 8px}
-#phrase{height:24px;font:500 17px/24px "Iowan Old Style",Palatino,Georgia,serif;white-space:nowrap;overflow:hidden;display:flex;justify-content:flex-end;mask-image:linear-gradient(90deg,transparent,#000 22%)}
+#notation{left:50%;bottom:82px;transform:translateX(-50%);width:min(820px,calc(100vw - 40px));padding:4px 10px 6px}
+#phrase{height:20px;font:500 15px/20px "Iowan Old Style",Palatino,Georgia,serif;white-space:nowrap;overflow:hidden;display:flex;justify-content:flex-end;mask-image:linear-gradient(90deg,transparent,#000 22%)}
 #phrase span{margin-right:.55em;transition:opacity .3s}
-#roll{display:block;width:100%;height:112px}
-#spec{display:block;width:100%;height:24px;margin-top:4px;border-radius:5px}
+#roll{display:block;width:100%;height:78px}
+#spec{display:block;width:100%;height:16px;margin-top:3px;border-radius:4px}
 #bar{left:50%;bottom:18px;transform:translateX(-50%);width:min(1080px,calc(100vw - 40px));height:56px;display:flex;align-items:center;gap:12px;padding:0 10px}
 #play{width:38px;height:38px;border-radius:50%;border:0;background:var(--ink);color:#2a1a10;display:grid;place-items:center;flex:none}
 #play svg{width:16px;height:16px}
@@ -136,13 +136,15 @@ function homography(w, h, pts) {
   return `matrix3d(${a / w},${d / w},0,${g / w},${b / h},${e / h},0,${hh / h},0,0,1,0,${c},${f},0,1)`;
 }
 function layout() {
-  if (!roomInfo || innerWidth <= 820 || innerWidth <= innerHeight) { video.style.transform = ''; return; }
+  if (!roomInfo || innerWidth <= 820 || innerWidth <= innerHeight) { video.style.transform = ''; $('notation').style.width = $('notation').style.left = ''; return; }
   const W = roomInfo.width, H = roomInfo.height, s = Math.max(innerWidth / W, innerHeight / H);
   const ox = (innerWidth - W * s) / 2, oy = (innerHeight - H * s) * .35;              // keep more of the floor than the ceiling
   for (const el of [base, spill]) { el.style.width = W + 'px'; el.style.height = H + 'px'; el.style.transform = `translate(${ox}px,${oy}px) scale(${s})`; }
   const [bl, br, tr, tl] = roomInfo.screen.map(([u, v]) => [ox + u * W * s, oy + v * H * s]);
   video.style.transform = homography(1920, 1080, [tl, tr, br, bl]);
   const bp = $('bigplay'); bp.style.left = (tl[0] + br[0]) / 2 + 'px'; bp.style.top = (tl[1] + br[1]) / 2 + 'px';
+  // the notation panel is exactly as wide as the screen, centred under it
+  const n = $('notation'); n.style.width = Math.max(380, br[0] - bl[0]) + 'px'; n.style.left = (bl[0] + br[0]) / 2 + 'px';
 }
 addEventListener('resize', layout);
 // the screen's light in the room follows the picture: the spill render, tinted by the video's average colour
@@ -270,10 +272,10 @@ function drawRoll(t) {
   rctx.clearRect(0, 0, W, H);
   // the notes of Yaman as lines, Sa stronger, names at the left
   rctx.font = `${11 * d}px "Avenir Next", Helvetica, sans-serif`; rctx.textBaseline = 'middle';
-  const tight = (H / d - 20) / ((HI - LO) / 100) < 12;
+  const px100 = (H / d - 20) / ((HI - LO) / 100), tight = px100 < 12, tiny = px100 < 8;
   for (let o = -2; o <= 2; o++) A.swaras.cents.forEach((c, i) => { const cc = c + 1200 * o; if (cc < LO + 30 || cc > HI - 30) return; const y = Y(cc);
     rctx.fillStyle = i === 0 ? 'rgb(240 192 106/.35)' : 'rgb(243 231 211/.10)'; rctx.fillRect(G, y - (i === 0 ? 1 : .5) * d, W - G, (i === 0 ? 2 : 1) * d);
-    if (tight && (i === 3 || i === 6)) return;              // in a short roll, Ma♯ and Ni sit a semitone from their neighbours: name the others
+    if ((tight && (i === 3 || i === 6)) || (tiny && (i === 1 || i === 5))) return;   // too close together to name them all              // in a short roll, Ma♯ and Ni sit a semitone from their neighbours: name the others
     rctx.fillStyle = i === 0 ? 'rgb(240 192 106/.9)' : 'rgb(243 231 211/.55)'; rctx.fillText(noteName(i, o), 4 * d, y); });
   // held notes as soft bars
   for (const [a, b, sw, o] of A.notes) { if (b < t - PAST || a > t + FUTURE) continue; const y = Y(A.swaras.cents[sw] + 1200 * o);
