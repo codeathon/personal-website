@@ -99,7 +99,7 @@ bolster('bolster_back', -1.6, 1.6, TY1 - .2, .55, .13, maroon)
 bolster('bolster_l', -1.75, -1.25, TY0 + .45, .53, .1, maroon); bolster('bolster_r', 1.25, 1.75, TY0 + .45, .53, .1, maroon)
 # the screen: 16:9, in a dark teak frame on the front wall
 SW = float(os.environ.get('SCREEN_W', 4.0)); SH, SZ = SW * 9 / 16, float(os.environ.get('SCREEN_Z', .74))   # screen width (m) and the height of its bottom edge
-FR = float(os.environ.get('FRAME', .035))      # frame border width (m)
+FR = float(os.environ.get('FRAME', .07))      # frame border width (m)
 framem = teak if FR >= .1 else plain('sheesham', '#5A3820', .5)   # a thin frame in a mid-brown wood, so it doesn't merge with the dark beams
 box('frame', -SW/2 - FR, SW/2 + FR, Y1 - .06, Y1, SZ - FR, SZ + SH + FR, framem)
 scr = box('screen', -SW/2, SW/2, Y1 - .07, Y1 - .06, SZ, SZ + SH, screenm)
