@@ -54,6 +54,19 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #show label{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:14px;cursor:pointer}
 #show input{accent-color:var(--gold)}
 #loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--dim);background:#120b07;transition:opacity .8s;z-index:5}
+/* full screen: the video fills the space above the notation, the notation runs the width of the screen above the bar */
+body.full{background:#000}
+body.full #room{background:#000}
+body.full #room img,body.full #spill,body.full #title{display:none}
+body.full #video{transform:none!important;width:100vw;height:var(--vh,70vh);object-fit:cover;object-position:50% 45%}   /* fill the width; trims a little off the top and bottom */
+body.full #bigplay{left:50%!important;top:calc(var(--vh,70vh)/2)!important}
+body.full #notation{left:12px!important;right:12px;width:auto!important;transform:none;bottom:82px;background:rgb(10 6 4/.72)}
+body.full #roll{height:104px}
+body.full #spec{height:22px}
+body.full #phrase{height:24px;font-size:17px;line-height:24px}
+body.full #bar{width:calc(100vw - 24px);bottom:14px}
+body.full #map,body.full #now{top:14px;transform:scale(.8);transform-origin:top left}
+body.full #now{transform-origin:top right}
 /* small screens: the video at the top, the notation under it, no room */
 @media (max-width:820px),(max-aspect-ratio:1/1){
   html,body{overflow:auto;height:auto}
@@ -136,6 +149,10 @@ function homography(w, h, pts) {
   return `matrix3d(${a / w},${d / w},0,${g / w},${b / h},${e / h},0,${hh / h},0,0,1,0,${c},${f},0,1)`;
 }
 function layout() {
+  if (document.body.classList.contains('full')) {      // full screen: leave room under the video for the notation and the bar
+    const top = $('notation').classList.contains('off') ? $('bar').getBoundingClientRect().top : $('notation').getBoundingClientRect().top;
+    document.body.style.setProperty('--vh', Math.max(200, top - 10) + 'px'); return;
+  }
   if (!roomInfo || innerWidth <= 820 || innerWidth <= innerHeight) { video.style.transform = ''; $('notation').style.width = $('notation').style.left = ''; return; }
   const W = roomInfo.width, H = roomInfo.height, s = Math.max(innerWidth / W, innerHeight / H);
   const ox = (innerWidth - W * s) / 2, oy = (innerHeight - H * s) * .35;              // keep more of the floor than the ceiling
@@ -171,7 +188,7 @@ function setupMixes(names, current, pick) {
     b.onclick = () => { pick(i); [...box.children].forEach((x, j) => x.setAttribute('aria-pressed', j === i)); }; box.appendChild(b); return b; });
 }
 if (Hls.isSupported()) {
-  hls = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 30 });
+  hls = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 30, maxMaxBufferLength: 60, backBufferLength: 30 });   // a modest buffer: switching mixes refetches less
   hls.loadSource(MEDIA + 'master.m3u8'); hls.attachMedia(video);
   hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, (_, d) => setupMixes(d.audioTracks.map(t => t.name),
     hls.audioTrack >= 0 ? hls.audioTrack : Math.max(0, d.audioTracks.findIndex(t => t.default)), switchMix));
@@ -180,7 +197,13 @@ if (Hls.isSupported()) {
     if (d.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError(); else if (d.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad(); });
   // keep the buttons honest about which mix is actually playing
   hls.on(Hls.Events.AUDIO_TRACK_SWITCHED, (_, d) => MIXES.forEach((b, j) => b.setAttribute('aria-pressed', j === d.id)));
-  hls.on(Hls.Events.FRAG_BUFFERED, (_, d) => { if (d.frag.type === 'audio') switching = false; });
+  // once the new mix has audio at the playhead, re-seek on the spot: without it the browser can keep playing the
+  // picture with no sound after a switch (the same thing a manual seek fixes)
+  hls.on(Hls.Events.FRAG_BUFFERED, (_, d) => {
+    if (d.frag.type !== 'audio' || !switching) return;
+    const t = video.currentTime;
+    if (d.frag.start <= t + .5 && d.frag.start + d.frag.duration > t) { switching = false; if (!video.paused) video.currentTime = t; }
+  });
 } else if (video.canPlayType('application/vnd.apple.mpegurl')) {          // iPhone Safari: its own HLS player
   video.src = MEDIA + 'master.m3u8';
   video.addEventListener('loadedmetadata', () => { const at = video.audioTracks; if (!at) return;
@@ -211,9 +234,23 @@ for (const ev of ['play', 'playing', 'pause', 'ended']) video.addEventListener(e
 const seek = $('seek'); let seeking = false;
 seek.addEventListener('input', () => { seeking = true; video.currentTime = +seek.value; });
 seek.addEventListener('change', () => { seeking = false; });
-$('full').onclick = () => (video.requestFullscreen || video.webkitEnterFullscreen || video.webkitRequestFullscreen)?.call(video);
+// full screen keeps the widgets: the whole page goes full screen with its own layout. Where a page can't (iPhone),
+// the video goes full screen on its own, without them.
+const root = document.documentElement;
+$('full').onclick = () => {
+  if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  else if (root.requestFullscreen || root.webkitRequestFullscreen) (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
+  else video.webkitEnterFullscreen?.();
+};
+function fullChange() {
+  const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  document.body.classList.toggle('full', on); $('full').setAttribute('aria-label', on ? 'Leave full screen' : 'Watch full screen');
+  requestAnimationFrame(layout);
+}
+document.addEventListener('fullscreenchange', fullChange); document.addEventListener('webkitfullscreenchange', fullChange);
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' && e.target.type === 'checkbox') return;
   if (e.key === ' ' && e.target === document.body) { e.preventDefault(); toggle(); }
+  if ((e.key === 'f' || e.key === 'F') && e.target === document.body) $('full').click();
   if (e.key === 'ArrowLeft' && e.target === document.body) video.currentTime -= 5; if (e.key === 'ArrowRight' && e.target === document.body) video.currentTime += 5; });
 
 /* ---------- what to show ---------- */
@@ -223,6 +260,7 @@ for (const cb of document.querySelectorAll('#show input')) cb.onchange = () => {
   show[cb.dataset.for] = cb.checked;
   if (cb.dataset.for === 'spec') $('spec').style.display = cb.checked ? '' : 'none';
   else if (cb.dataset.for !== 'meend') $(cb.dataset.for).classList.toggle('off', !cb.checked);
+  requestAnimationFrame(layout);
 };
 
 /* ---------- the analysis ---------- */
