@@ -111,7 +111,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 <div id="loading">Lighting the lamps…</div>
 
 <script type="module">
-import Hls from '../vendor/hls.min.mjs';
+import Hls from '../vendor/hls.min.js';   // .js, not .mjs: nginx serves .mjs as a download, and browsers then refuse the module
 
 /* The performance streams from the server as HLS: three video sizes and three audio mixes of the same length.
    Everything shown around it (pitch, notes, meends, loudness, spectrum) was worked out once from the vocal mix
