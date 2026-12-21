@@ -172,13 +172,32 @@ if (Hls.isSupported()) {
   hls = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 30 });
   hls.loadSource(MEDIA + 'master.m3u8'); hls.attachMedia(video);
   hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, (_, d) => setupMixes(d.audioTracks.map(t => t.name),
-    hls.audioTrack >= 0 ? hls.audioTrack : Math.max(0, d.audioTracks.findIndex(t => t.default)), i => { hls.audioTrack = i; }));
+    hls.audioTrack >= 0 ? hls.audioTrack : Math.max(0, d.audioTracks.findIndex(t => t.default)), switchMix));
+  // recover by itself from the errors a stream can hit, instead of sitting there
+  hls.on(Hls.Events.ERROR, (_, d) => { if (!d.fatal) return;
+    if (d.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError(); else if (d.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad(); });
   // keep the buttons honest about which mix is actually playing
   hls.on(Hls.Events.AUDIO_TRACK_SWITCHED, (_, d) => MIXES.forEach((b, j) => b.setAttribute('aria-pressed', j === d.id)));
+  hls.on(Hls.Events.FRAG_BUFFERED, (_, d) => { if (d.frag.type === 'audio') switching = false; });
 } else if (video.canPlayType('application/vnd.apple.mpegurl')) {          // iPhone Safari: its own HLS player
   video.src = MEDIA + 'master.m3u8';
   video.addEventListener('loadedmetadata', () => { const at = video.audioTracks; if (!at) return;
     setupMixes([...at].map(t => t.label || 'Mix'), [...at].findIndex(t => t.enabled), i => { [...at].forEach((t, j) => t.enabled = j === i); }); });
+}
+/* Switching the mix: hls.js drops the old mix's buffered audio and fetches the new one from where we are. If the
+   stream doesn't pick up again on its own (it can stall on a slow connection), nudge it, then reset its decoder. */
+let switching = false;
+function switchMix(i) {
+  if (!hls || hls.audioTrack === i) return;
+  switching = true; hls.audioTrack = i;
+  const t0 = video.currentTime; let last = t0, still = 0, nudged = false, reset = false;
+  const watch = setInterval(() => {
+    if (video.paused) { clearInterval(watch); return; }
+    still = video.currentTime === last ? still + .5 : 0; last = video.currentTime;
+    if (still >= 1.5 && !nudged) { nudged = true; video.currentTime = video.currentTime + .05; }
+    else if (still >= 4 && !reset) { reset = true; hls.recoverMediaError(); video.play().catch(() => {}); }
+    if (video.currentTime > t0 + 2 || still >= 6) clearInterval(watch);
+  }, 500);
 }
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const playIcon = $('playicon');
@@ -354,10 +373,10 @@ function frame(now) {
   if (!seeking) seek.value = t;
   $('time').textContent = `${fmt(t)} / ${fmt(video.duration || A?.duration || 0)}`;
   if (A) {
-    const c = pitchAt(t);
-    if (show.notation) { drawRoll(t); drawPhrase(t); drawSpec(t); }
-    if (show.map) drawMap(t, c);
-    if (show.now) drawNow(t, c);
+    const ta = t - (A.offset || 0), c = pitchAt(ta);
+    if (show.notation) { drawRoll(ta); drawPhrase(ta); drawSpec(ta); }
+    if (show.map) drawMap(ta, c);
+    if (show.now) drawNow(ta, c);
   }
   if (now - lastTint > 80) { tint(); lastTint = now; }
   requestAnimationFrame(frame);
@@ -371,7 +390,7 @@ fetch(ROOM + 'baithak.json').then(r => r.json()).then(info => {
 }).catch(() => { $('loading').remove(); window.READY = true; });
 loadAnalysis().catch(e => console.warn('analysis', e));
 syncButtons(); requestAnimationFrame(frame);
-window.video = video;
+window.video = video; window.hls = hls;
 </script>
 </body>
 </html>
