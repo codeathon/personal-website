@@ -143,8 +143,8 @@ function layout() {
   const [bl, br, tr, tl] = roomInfo.screen.map(([u, v]) => [ox + u * W * s, oy + v * H * s]);
   video.style.transform = homography(1920, 1080, [tl, tr, br, bl]);
   const bp = $('bigplay'); bp.style.left = (tl[0] + br[0]) / 2 + 'px'; bp.style.top = (tl[1] + br[1]) / 2 + 'px';
-  // the notation panel is exactly as wide as the screen, centred under it
-  const n = $('notation'); n.style.width = Math.max(380, br[0] - bl[0]) + 'px'; n.style.left = (bl[0] + br[0]) / 2 + 'px';
+  // the notation panel is a little wider than the screen, centred under it
+  const n = $('notation'); n.style.width = Math.min(innerWidth - 40, Math.max(380, (br[0] - bl[0]) * 1.18)) + 'px';   // a little wider than the screen n.style.left = (bl[0] + br[0]) / 2 + 'px';
 }
 addEventListener('resize', layout);
 // the screen's light in the room follows the picture: the spill render, tinted by the video's average colour
