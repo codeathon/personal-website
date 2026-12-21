@@ -7,6 +7,10 @@ L = lambda h: tuple((int(h[i:i+2], 16) / 255) ** 2.2 for i in (1, 3, 5)) + (1,) 
 # ---------- the rooms ----------
 # walls: front (y = D/2, facing the camera), left (x = -W/2), right (x = W/2), back (y = -D/2)
 # each print: (file, aspect, size)  size = width for landscape, height for portrait
+# the doorways: one at each end of the back wall, 1.6 m wide; the one towards +x leads to the next room, the other to the one before
+DOOR_W, DOOR_INSET = 1.6, 1.25
+def door_h(H): return min(2.7, H - .6)
+
 # what each room is called on the site, and a line describing each photo for screen readers
 TITLES = {'beach': 'Pacific edge', 'moss': 'Water and forest', 'graphite': 'City lines', 'trailhead': 'Out there'}
 ALT = {
@@ -14,7 +18,7 @@ ALT = {
   'DSC00524': 'A rainbow over picnic tables on the coast', 'DSC02473': 'Haystack Rock mirrored in wet sand at low tide',
   'DSC02487': 'A boulder in the shallows with misty hills behind', 'DSC03206': 'Dusk over a calm bay, the sky orange to blue',
   'DSC02044': 'The Golden Gate Bridge seen through cypress trees above the bay',
-  'DSC02712': 'A waterfall under a stone footbridge in a mossy gorge', 'DSC02709': 'A waterfall pouring out of darkness',
+  'DSC01907': 'A purple thistle flower against dark pines', 'DSC02709': 'A waterfall pouring out of darkness',
   'DSC02862': 'A stream tumbling over mossy rocks', 'DSC03115': 'A meadow of white wildflowers below green hills',
   'DSC02148': 'A river winding through a forested canyon', 'DSC02081': 'A river curving through a green valley in hazy light',
   'DSC03908': 'Pine trees mirrored in a still lake', 'DSC01959': 'Green hills falling away into mist',
@@ -35,18 +39,18 @@ ROOMS = {
     W=6.2, D=12.0, H=3.9, wall='limewash', wallc='#ECE6DA', floor='oak', floorc='#C9B79C', ceil='#F1EDE6',
     clerestory=True, sun=(-35, 0, -55), sunpow=3.2, sky=1.0, spotpow=150, spotc=(1, .94, .86), expo=-.6,
     prints={'front': [('DSC02268', 1.5, 2.3)],
-            'left': [('DSC00518', 1.5, 1.25), ('DSC00524', 1.5, 1.25), ('DSC02473', .667, 1.35), ('DSC02487', 1.5, 1.25)],
+            'left': [('DSC00524', 1.5, 1.25), ('DSC02473', .667, 1.35), ('DSC02487', 1.5, 1.25)],
             'right': [('DSC03206', 1.5, 1.25), ('DSC02044', 1.5, 1.25)]},
     margin={'left': (2.2, .9), 'right': (3.2, 2.0)}, C=1.5,
     cam=((1.2, -5.3, 1.6), (-.4, 6, 1.5), 19), bench=('driftwood', (.9, 1.0))),
   'moss': dict(    # Water and forest: a smaller, lower room in deep sage limewash, slate floor, dim and warm
     W=8.0, D=7.0, H=3.6, wall='limewash', wallc='#66745F', floor='slate', floorc='#2E302E', ceil='#3E453C',
     skylight=(1.3, .9, .45), sky=.2, fill=4.5, spotpow=200, spotc=(1, .9, .78), expo=.75,
-    prints={'front': [('DSC02712', .667, 1.4), ('DSC02709', .667, 1.4), ('DSC02862', .667, 1.4)],
+    prints={'front': [('DSC01907', .667, 1.4), ('DSC02709', .667, 1.4), ('DSC02862', .667, 1.4)],
             'left': [('DSC03115', 1.5, 1.2), ('DSC02148', .667, 1.3), ('DSC02081', 1.5, 1.2)],
             'right': [('DSC03908', 1.5, 1.2), ('DSC01959', .667, 1.3), ('DSC04864', 1.5, 1.2)],
-            'back': [('DSC02735', 1.5, 1.2), ('DSC01372', 1.5, 1.2)]},
-    margin={'left': (1.2, .6), 'right': (1.2, .6), 'back': (3.3, .6)}, C=1.5,
+            'back': [('DSC02735', 1.5, 1.05), ('DSC01372', 1.5, 1.05)]},
+    margin={'left': (1.2, .6), 'right': (1.2, .6), 'back': (2.4, 2.4)}, C=1.5,
     cam=((1.0, -3.0, 1.6), (-.6, 4, 1.5), 17), bench=('stone', (0, .2))),
   'graphite': dict(  # City lines: a tall room, charcoal walls, polished concrete, crisp narrow spots
     W=11.0, D=8.0, H=5.5, wall='plaster', wallc='#3C3C3F', floor='concrete', floorc='#5A5A58', ceil='#1E1E20',
@@ -55,7 +59,7 @@ ROOMS = {
             'left': [('DSC01744', 1.5, 1.3), ('DSC02539', 1.5, 1.3), ('DSC03576', 1.5, 1.3)],
             'right': [('DSC00246', .667, 1.45), ('DSC01351', 1.5, 1.3), ('DSC01551', .667, 1.45), ('DSC00285', 1.5, 1.3)],
             'back': [('DSC04810', 1.5, 1.5)]},
-    margin={'left': (1.4, .7), 'right': (1.2, .7), 'back': (3.6, .8)}, C=1.6,
+    margin={'left': (1.4, .7), 'right': (1.2, .7), 'back': (2.4, 2.4)}, C=1.6,
     cam=((1.6, -3.4, 1.6), (-.9, 4, 1.7), 17), bench=('steel', (0, .3))),
   'trailhead': dict(  # Out there: sandstone clay plaster, worn timber floor, low warm sun through a side window
     W=9.0, D=7.0, H=3.4, wall='clay', wallc='#B98C66', floor='timber', floorc='#7A5638', ceil='#D9CBB8',
@@ -63,7 +67,7 @@ ROOMS = {
     prints={'front': [('IMG_8292', .75, 1.35), ('IMG_0029', 1.5, 1.6), ('IMG_1124', .57, 1.35)],
             'left': [('IMG_6622', .97, 1.05), ('IMG_9807', 1.33, 1.1), ('IMG_8722', .75, 1.2), ('IMG_3737', 1.61, 1.15)],
             'back': [('IMG_9101', .66, 1.25)]},
-    margin={'left': (1.0, .6), 'back': (3.4, .8)}, C=1.5, glass=[2.1, 1.85, 1.5],
+    margin={'left': (1.0, .6), 'back': (2.4, 2.4)}, C=1.5, glass=[2.1, 1.85, 1.5],
     cam=((1.4, -2.9, 1.6), (-1.0, 4, 1.5), 17), bench=('timber', (.3, .1))),
 }
 

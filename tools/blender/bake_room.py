@@ -7,7 +7,7 @@ import bpy, bmesh, math, sys, json, os, time
 import numpy as np, cv2
 from mathutils import Vector, Matrix
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from room_defs import ROOMS, TITLES, ALT, L, mat, wall_material, floor_material
+from room_defs import ROOMS, TITLES, ALT, L, mat, wall_material, floor_material, DOOR_W, DOOR_INSET, door_h
 
 ROOM = sys.argv[1]; R = ROOMS[ROOM]
 SAMPLES = int(sys.argv[2]) if len(sys.argv) > 2 else 128
@@ -19,7 +19,7 @@ IRR_PM, COL_PM, PRINT_PM = (20, 40, 30) if QUICK else (60, 160, 110)     # texel
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scn = bpy.context.scene
 W, D, H = R['W'], R['D'], R['H']; X0, X1, Y0, Y1 = -W/2, W/2, -D/2, D/2; T_ = .25
-DW, DH = 2.0, min(3.0, H - .5); DX = X1 - 1.9          # the doorway: in the back wall, towards the right as you enter
+DW, DH = DOOR_W, door_h(H); DOORS = [X0 + DOOR_INSET, X1 - DOOR_INSET]   # two doorways in the back wall: to the room before (-x) and after (+x)
 
 wallm = wall_material(R['wall'], R['wallc']); floorm = floor_material(R['floor'], R['floorc'])
 ceilm, _, _, pc = mat('ceiling'); pc.inputs['Base Color'].default_value = L(R['ceil']); pc.inputs['Roughness'].default_value = .95
@@ -90,24 +90,19 @@ else:
 # walls: front and left whole; back with the doorway; right with any windows
 wall_rect('wall_front', 'front', X0, X1, 0, H)
 wall_rect('wall_left', 'left', Y0, Y1, 0, H)
-wall_rect('wall_back_a', 'back', X0, DX - DW/2, 0, H); wall_rect('wall_back_b', 'back', DX + DW/2, X1, 0, H)
-wall_rect('wall_back_top', 'back', DX - DW/2, DX + DW/2, DH, H)
-plane('door_l', (DX - DW/2, Y0 - T_, 0), (DX - DW/2, Y0, 0), (DX - DW/2, Y0 - T_, DH), (1, 0, 0), wallm)
-plane('door_r', (DX + DW/2, Y0 - T_, 0), (DX + DW/2, Y0, 0), (DX + DW/2, Y0 - T_, DH), (-1, 0, 0), wallm)
-plane('door_top', (DX - DW/2, Y0 - T_, DH), (DX + DW/2, Y0 - T_, DH), (DX - DW/2, Y0, DH), (0, 0, -1), wallm)
-plane('door_floor', (DX - DW/2, Y0 - T_, 0), (DX + DW/2, Y0 - T_, 0), (DX - DW/2, Y0, 0), (0, 0, 1), floorm)
-# beyond the doorway: a small, dimly lit lobby in the same finish
-A0, A1, AY = DX - 2.2, DX + 2.2, Y0 - T_ - 3.4
-plane('lobby_floor', (A0, AY, 0), (A1, AY, 0), (A0, Y0 - T_, 0), (0, 0, 1), floorm)
-plane('lobby_ceil', (A0, AY, H), (A1, AY, H), (A0, Y0 - T_, H), (0, 0, -1), ceilm)
-plane('lobby_back', (A0, AY, 0), (A1, AY, 0), (A0, AY, H), (0, 1, 0), wallm)
-plane('lobby_l', (A0, AY, 0), (A0, Y0 - T_, 0), (A0, AY, H), (1, 0, 0), wallm)
-plane('lobby_r', (A1, AY, 0), (A1, Y0 - T_, 0), (A1, AY, H), (-1, 0, 0), wallm)
-plane('lobby_front_a', (A0, Y0 - T_, 0), (DX - DW/2, Y0 - T_, 0), (A0, Y0 - T_, H), (0, -1, 0), wallm)
-plane('lobby_front_b', (DX + DW/2, Y0 - T_, 0), (A1, Y0 - T_, 0), (DX + DW/2, Y0 - T_, H), (0, -1, 0), wallm)
-plane('lobby_front_top', (DX - DW/2, Y0 - T_, DH), (DX + DW/2, Y0 - T_, DH), (DX - DW/2, Y0 - T_, H), (0, -1, 0), wallm)
-bpy.ops.object.light_add(type='AREA', location=(DX, (AY + Y0) / 2, H - .05)); a2 = bpy.context.object
-a2.data.size = 3; a2.data.size_y = 2.5; a2.data.energy = 120; a2.data.color = (1, .96, .9)
+DA, DB = DOORS
+wall_rect('wall_back_a', 'back', X0, DA - DW/2, 0, H); wall_rect('wall_back_m', 'back', DA + DW/2, DB - DW/2, 0, H)
+wall_rect('wall_back_b', 'back', DB + DW/2, X1, 0, H)
+plug, n, l, _ = mat('plug'); em = n.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (1, .97, .92, 1); em.inputs['Strength'].default_value = .35
+l.new(em.outputs['Emission'], n['Material Output'].inputs['Surface'])
+for k, DX in enumerate(DOORS):
+    wall_rect(f'wall_back_top{k}', 'back', DX - DW/2, DX + DW/2, DH, H)
+    plane(f'door{k}_l', (DX - DW/2, Y0 - T_, 0), (DX - DW/2, Y0, 0), (DX - DW/2, Y0 - T_, DH), (1, 0, 0), wallm)
+    plane(f'door{k}_r', (DX + DW/2, Y0 - T_, 0), (DX + DW/2, Y0, 0), (DX + DW/2, Y0 - T_, DH), (-1, 0, 0), wallm)
+    plane(f'door{k}_top', (DX - DW/2, Y0 - T_, DH), (DX + DW/2, Y0 - T_, DH), (DX - DW/2, Y0, DH), (0, 0, -1), wallm)
+    plane(f'door{k}_floor', (DX - DW/2, Y0 - T_, 0), (DX + DW/2, Y0 - T_, 0), (DX - DW/2, Y0, 0), (0, 0, 1), floorm)
+    # while baking, the far side of the doorway is a dim glowing panel (the next room's light), so no daylight leaks in
+    plane(f'door{k}_plug', (DX - DW/2, Y0 - T_ - .01, 0), (DX + DW/2, Y0 - T_ - .01, 0), (DX - DW/2, Y0 - T_ - .01, DH), (0, 1, 0), plug, kind='hidden')
 
 def window_reveals(name, ya, yb, za, zb):
     plane(name + '_sill', (X1, ya, za), (X1 + T_, ya, za), (X1, yb, za), (0, 0, 1), wallm)
@@ -247,7 +242,7 @@ def size(rec, pm): return max(8, int(round(rec['w'] * pm))), max(8, int(round(re
 
 t0 = time.time()
 for rec in PLANES:
-    if rec['kind'] == 'emit': continue
+    if rec['kind'] in ('emit', 'hidden'): continue
     ob = rec['ob']
     if rec['kind'] == 'print':
         w, h = size(rec, PRINT_PM)
@@ -264,10 +259,9 @@ for rec in PLANES:
     print(rec['name'], 'baked', round(time.time() - t0), 's', flush=True)
 
 COLORS = {'black_metal': [.018, .018, .018], 'alu': [.30, .30, .31]}
-door = Vector((DX, Y0, 0))
 room = dict(
     title=TITLES[ROOM], size=[W, H, D], exposure=round(.9 * 2 ** R['expo'], 3), background=R['wallc'],
-    door=dict(center=T(door), width=DW, height=DH),
+    doors=[dict(to=('prev', 'next')[k], center=T((DX, Y0 - T_, 0)), normal=T((0, -1, 0)), width=DW, height=DH) for k, DX in enumerate(DOORS)],   # center: the doorway's far edge, on the floor
     surfaces=[dict(name=r['name'], corners=r['corners'], map=r['map'], scale=r['scale']) for r in PLANES if r['kind'] == 'surface'],
     emit=EMIT,
     prints=[dict(slot=k, wall=r['wall'], photo=r['photo'], alt=ALT.get(r['photo'], ''), corners=r['corners'], lm=r['lm'], scale=r['scale'],

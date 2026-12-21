@@ -21,12 +21,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 #overview:hover,#overview[aria-pressed=true]{background:#fff}
 #overview svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .turn svg,#view button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-#hint{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);padding:8px 16px;border-radius:20px;background:rgb(255 255 255/.85);box-shadow:0 2px 10px rgb(0 0 0/.15);transition:opacity .6s;pointer-events:none;white-space:nowrap}
-#rooms{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:5px;border-radius:26px;background:rgb(255 255 255/.85);box-shadow:0 2px 10px rgb(0 0 0/.18)}
-#rooms button{display:flex;align-items:center;gap:6px;height:38px;padding:0 14px;border:0;border-radius:19px;background:none;white-space:nowrap}
-#rooms button:hover{background:#fff}
-#rooms svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-#here{padding:0 8px;font-weight:600;white-space:nowrap}
+#hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);padding:8px 16px;border-radius:20px;background:rgb(255 255 255/.85);box-shadow:0 2px 10px rgb(0 0 0/.15);transition:opacity .6s;pointer-events:none;white-space:nowrap}
+.door-link{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);padding:10px 16px;border:0;border-radius:20px;background:#fff;box-shadow:0 2px 10px rgb(0 0 0/.2)}
+.door-link:not(:focus){width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}   /* for keyboards and screen readers: visible only when focused */
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .9s}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#1a1918;color:#bbb;transition:opacity .8s}
 :focus-visible{outline:3px solid #2f7bff;outline-offset:2px}
@@ -40,7 +37,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #info:hover,#info[aria-expanded=true]{color:#fff;border-color:rgb(255 255 255/.7)}
 #credits{position:fixed;left:42px;bottom:8px;max-width:min(560px,calc(100vw - 60px));margin:0;padding:8px 11px;border-radius:6px;background:rgb(0 0 0/.6);font-size:11px;line-height:1.5;color:rgb(255 255 255/.8)}
 #credits a{color:inherit}
-@media(max-width:700px){#rooms{bottom:auto;top:14px}#here{display:none}#rooms button{padding:0 10px}#view img{max-width:100vw}#prev,#next{top:auto;bottom:24px}#prev{left:calc(50% - 60px)}#next{right:calc(50% - 60px)}.turn{top:auto;bottom:20px}#hint{bottom:86px}}
+@media(max-width:700px){#view img{max-width:100vw}#prev,#next{top:auto;bottom:24px}#prev{left:calc(50% - 60px)}#next{right:calc(50% - 60px)}.turn{top:auto;bottom:20px}#hint{bottom:86px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"../vendor/three.module.min.js","three/addons/":"../vendor/addons/"}}</script>
@@ -51,13 +48,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 <button class="turn" id="prevStop" aria-label="Turn to the wall on the left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
 <button id="overview" type="button" aria-pressed="false" aria-label="See the whole room" title="See the whole room"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 <button class="turn" id="nextStop" aria-label="Turn to the wall on the right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-<nav id="rooms" aria-label="Rooms">
-  <button id="prevRoom" type="button"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span></span></button>
-  <span id="here"></span>
-  <button id="nextRoom" type="button"><span></span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-</nav>
-<div id="fade"></div>
-<div id="hint">Drag to look around · click a photo to see it full size</div>
+<button class="door-link" id="toPrev" type="button"></button>
+<button class="door-link" id="toNext" type="button"></button>
+<div id="hint">Drag to look around · click a photo to see it full size · walk through a doorway into the next room</div>
 <button id="info" type="button" aria-label="Credits" aria-expanded="false" aria-controls="credits">i</button>
 <p id="credits" hidden>3D model: <a href="https://sketchfab.com/3d-models/lowpoly-bench-a52f6f0bef614db48e13566128ae75ca" target="_blank" rel="noopener">“Lowpoly bench”</a> by <a href="https://sketchfab.com/octane2" target="_blank" rel="noopener">octane2</a>, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (lighting baked in) · wall texture: Poly Haven, CC0</p>
 <div id="view" hidden role="dialog" aria-modal="true" aria-label="Photo">
@@ -71,56 +64,43 @@ button{font:inherit;color:inherit;cursor:pointer}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-/* The room's light was computed in Blender (Cycles) and baked into textures: room.json lists every surface with its
-   baked texture. Each print has a baked light map instead, and its photo is multiplied in here, so any set of photos
-   can hang in this layout without baking again. */
-const PHOTOS = new URL('../photos/', location.href).href;            // NN-1600.jpg and NN-large.jpg, served from the server
-const SETS = {
-  'small-in-a-big-place': ['11', '01', '10', '02', '2479', '03', '04', '05', '06', '08'],    // one photo per slot, in room.json's print order
-};
-/* Five rooms in a ring: from each one you can go to the room before or after it. Room 1 is the original gallery
-   (its files sit in gallery/ itself); rooms 2-5 each have a folder in gallery/rooms/ made by tools/blender/bake_room.py. */
-const ROOMS = [
-  { dir: '', title: 'Small in a big place', size: [10, 4.6, 8], door: [2.6, 0, 4], exposure: .9 },
-  { dir: 'rooms/beach/' }, { dir: 'rooms/moss/' }, { dir: 'rooms/graphite/' }, { dir: 'rooms/trailhead/' },
-];
-const q = new URLSearchParams(location.search);
-const RI = Math.max(0, Math.min(ROOMS.length - 1, (+q.get('room') || 1) - 1)), HERE = ROOMS[RI];
-const FROM = q.get('from');                                          // arriving through the doorway from the room before or after
-let SET = SETS[q.get('set')] || SETS['small-in-a-big-place'];
+/* Five rooms in a ring (1 - 2 - 3 - 4 - 5 - 1). Each room's light was computed in Blender (Cycles) and baked into
+   textures: room.json lists every surface with its baked texture, and every print with a baked light map that its photo
+   is multiplied into here. Each room has two doorways in its back wall; through them you see the rooms on either side,
+   drawn only inside the doorway (a stencil "portal"), and you can walk through. */
+const PHOTOS = new URL('../photos/', location.href).href;            // NN-1600.jpg / DSC02268-1600.jpg and -large.jpg, served from the server
+const DIRS = ['', 'rooms/beach/', 'rooms/moss/', 'rooms/graphite/', 'rooms/trailhead/'];   // room 1's files sit in gallery/ itself
+const TITLES = ['Small in a big place', 'Pacific edge', 'Water and forest', 'City lines', 'Out there'];
+const ROOM1_SET = ['11', '01', '10', '02', '2479', '03', '04', '05', '06', '08'];          // room 1: one photo per slot, in print order
 const ALT = { '11': 'A bison grazing in golden grass below snowy mountains', '01': 'Rohit with his bike beside two mountain goats',
   '10': 'The Golden Gate Bridge above a seawall and breaking waves', '02': 'Sailboats on the bay with the city behind',
   '2479': 'Sea stacks in the surf on the Oregon coast', '03': 'Two cyclists on a dirt road above a canyon', '04': 'A sunset over the ocean',
   '05': 'A cyclist racing past a blur of city lights', '06': 'A small boat on a wide river under big clouds', '08': 'A lone fisherman casting into the surf' };
+const q = new URLSearchParams(location.search);
+const N = DIRS.length, wrap = i => ((i % N) + N) % N;
 
 const stage = document.getElementById('stage');
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = +(q.get('exposure') || HERE.exposure || .9);
+renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = +(q.get('exposure') || 1);
+renderer.autoClear = false; renderer.setClearColor('#141312');
 stage.appendChild(renderer.domElement);
-const scene = new THREE.Scene(); scene.background = new THREE.Color('#1a1918');
-const camera = new THREE.PerspectiveCamera(innerWidth / innerHeight < 1 ? 78 : 62, innerWidth / innerHeight, .05, 60);   // a wide lens, like the renders; wider on a phone held upright
+const camera = new THREE.PerspectiveCamera(innerWidth / innerHeight < 1 ? 78 : 62, innerWidth / innerHeight, .05, 80);
 
-// one shader for everything that was baked: colour = decoded texture x scale (x photo, for prints)
+// one shader for everything that was baked: colour = decoded texture x scale x the room's exposure (x photo, for prints)
 const VS = `varying vec2 vUv; varying vec2 vPhotoUv; attribute vec2 uv1;
   void main(){ vUv = uv; vPhotoUv = uv1; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
 const FS = `uniform sampler2D map; uniform float scale; uniform sampler2D photo; uniform float hasPhoto; uniform vec4 crop;
   varying vec2 vUv; varying vec2 vPhotoUv;
   void main(){
-    vec3 c = pow(texture2D(map, vUv).rgb, vec3(2.2)) * scale;                       // baked light, linear
+    vec3 c = pow(texture2D(map, vUv).rgb, vec3(2.2)) * scale;                       // baked light, linear (scale includes exposure)
     if (hasPhoto > .5) c *= texture2D(photo, crop.xy + vPhotoUv * crop.zw).rgb;      // the print, multiplied in
     gl_FragColor = vec4(c, 1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
 const tl = new THREE.TextureLoader();
-let pending = 0; const done = () => { if (--pending === 0) ready(); };
-const tex = (url, srgb) => { pending++; const t = tl.load(url, done, undefined, done); if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; };
-const baked = (mapUrl, scale, photo = null, crop = [0, 0, 1, 1]) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS,
-  side: THREE.DoubleSide, uniforms: { map: { value: tex(mapUrl) }, scale: { value: scale }, photo: { value: photo },
-  hasPhoto: { value: photo ? 1 : 0 }, crop: { value: new THREE.Vector4(...crop) } } });
-
+const V = a => new THREE.Vector3(...a);
 function quad(corners, photoUv = null) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(corners.flat(), 3));
@@ -128,171 +108,209 @@ function quad(corners, photoUv = null) {
   g.setAttribute('uv1', new THREE.Float32BufferAttribute(photoUv || [0, 0, 1, 0, 1, 1, 0, 1], 2));
   g.setIndex([0, 1, 2, 0, 2, 3]); return g;
 }
-const V = a => new THREE.Vector3(...a);
-const prints = [];
 
-pending++;
-fetch(HERE.dir + 'room.json').then(r => r.json()).then(room => {
-  if (room.prints[0]?.photo) { SET = room.prints.map(p => p.photo); room.prints.forEach(p => ALT[p.photo] = p.alt); }   // rooms 2-5 name their photos
-  Object.assign(HERE, { title: HERE.title || room.title, size: HERE.size || room.size, door: HERE.door || room.door.center });
-  if (room.exposure) renderer.toneMappingExposure = +(q.get('exposure') || room.exposure);
-  setupRoom();
-  for (const s of room.surfaces) scene.add(new THREE.Mesh(quad(s.corners), baked(HERE.dir + s.map, s.scale)));
-  for (const s of room.emit) scene.add(new THREE.Mesh(quad(s.corners), new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(...s.color), side: THREE.DoubleSide })));
-  for (const b of room.boxes) {
-    const mn = V(b.min), mx = V(b.max), sz = mx.clone().sub(mn);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(sz.x), Math.abs(sz.y), Math.abs(sz.z)), new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(...b.color) }));
-    m.position.copy(mn.add(mx).multiplyScalar(.5)); scene.add(m);
-  }
-  const canMat = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(.02, .02, .02) });
-  for (const c of room.cans) {
-    const a = V(c.a), b = V(c.b), len = a.distanceTo(b);
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(c.r, c.r, len, 24), canMat);
-    m.position.copy(a.clone().add(b).multiplyScalar(.5)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); scene.add(m);
-    const lens = new THREE.Mesh(new THREE.CircleGeometry(c.r * .7, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(3, 2.7, 2.3) }));
-    lens.position.copy(b.clone().add(b.clone().sub(a).normalize().multiplyScalar(.001)));
-    lens.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), b.clone().sub(a).normalize()); scene.add(lens);
-  }
-  room.prints.forEach((p, k) => {
-    const name = SET[k]; if (!name) return;
-    // photo UVs: left to right as a visitor faces the print, bottom to top, cropped to fill the slot ("cover")
-    const P = p.corners.map(V), n = P[1].clone().sub(P[0]).cross(P[3].clone().sub(P[0])).normalize();
-    const up = new THREE.Vector3(0, 1, 0), right = up.clone().cross(n).normalize();
-    const ctr = P.reduce((s, v) => s.add(v), new THREE.Vector3()).multiplyScalar(.25);
-    const w = p.width, h = p.width / p.aspect;
-    const uv1 = P.flatMap(v => { const d = v.clone().sub(ctr); return [d.dot(right) / w + .5, d.y / h + .5]; });
-    const photo = tex(PHOTOS + name + '-1600.jpg', true);
-    const mesh = new THREE.Mesh(quad(p.corners, uv1), baked(HERE.dir + p.lm, p.scale, photo));
-    mesh.userData = { slot: k, name }; scene.add(mesh); prints.push(mesh);
-    photo.onUpdate = () => {                    // crop to the slot's shape once the photo's size is known
-      const ia = photo.image.width / photo.image.height, sa = p.aspect;
-      const cr = ia > sa ? [(1 - sa / ia) / 2, 0, sa / ia, 1] : [0, (1 - ia / sa) / 2, 1, ia / sa];
-      mesh.material.uniforms.crop.value.set(...cr); photo.onUpdate = null;
-    };
+/* ---------- rooms ---------- */
+const rooms = [];          // loaded rooms by index
+let cur = null;            // the room the visitor is in
+function loadRoom(i) {
+  if (rooms[i]) return rooms[i].loaded;
+  const R = rooms[i] = { i, dir: DIRS[i], scene: new THREE.Scene(), mats: [], prints: [], hits: [], doors: [], pending: 0 };
+  R.scene.matrixAutoUpdate = false;
+  let resolveTex; R.textures = new Promise(r => resolveTex = r);
+  const done = () => { if (--R.pending === 0) resolveTex(); };
+  const tex = (url, srgb) => { R.pending++; const t = tl.load(url, done, undefined, done); if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; };
+  const keep = m => (R.mats.push(m), m);
+  R.loaded = fetch(R.dir + 'room.json').then(r => r.json()).then(room => {
+    R.data = room; R.pending++;
+    const gain = room.exposure || .9;
+    const baked = (url, scale, photo = null) => keep(new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide,
+      uniforms: { map: { value: tex(url) }, scale: { value: scale * gain }, photo: { value: photo }, hasPhoto: { value: photo ? 1 : 0 },
+                  crop: { value: new THREE.Vector4(0, 0, 1, 1) } } }));
+    const flat = c => keep(new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(...c.map(x => x * gain)), side: THREE.DoubleSide }));
+    for (const s of room.surfaces) R.scene.add(new THREE.Mesh(quad(s.corners), baked(R.dir + s.map, s.scale)));
+    for (const s of room.emit) R.scene.add(new THREE.Mesh(quad(s.corners), flat(s.color)));
+    for (const b of room.boxes) {
+      const mn = V(b.min), mx = V(b.max), sz = mx.clone().sub(mn);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(sz.x), Math.abs(sz.y), Math.abs(sz.z)), flat(b.color));
+      m.position.copy(mn.add(mx).multiplyScalar(.5)); R.scene.add(m);
+    }
+    const canMat = flat([.02, .02, .02]), lensMat = flat([3, 2.7, 2.3]);
+    for (const c of room.cans) {
+      const a = V(c.a), b = V(c.b), dir = b.clone().sub(a).normalize();
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(c.r, c.r, a.distanceTo(b), 20), canMat);
+      m.position.copy(a.clone().add(b).multiplyScalar(.5)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); R.scene.add(m);
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(c.r * .7, 20), lensMat);
+      lens.position.copy(b.clone().addScaledVector(dir, .001)); lens.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir); R.scene.add(lens);
+    }
+    R.set = [];
+    room.prints.forEach((p, k) => {
+      const name = p.photo || ROOM1_SET[k]; if (!name) return;
+      if (p.alt) ALT[name] = p.alt; R.set.push(name);
+      // photo UVs: left to right as a visitor faces the print, bottom to top, cropped to fill the slot ("cover")
+      const P = p.corners.map(V), n = P[1].clone().sub(P[0]).cross(P[3].clone().sub(P[0])).normalize();
+      const right = new THREE.Vector3(0, 1, 0).cross(n).normalize();
+      const ctr = P.reduce((s, v) => s.add(v), new THREE.Vector3()).multiplyScalar(.25);
+      const w = p.width, h = p.width / p.aspect;
+      const uv1 = P.flatMap(v => { const d = v.clone().sub(ctr); return [d.dot(right) / w + .5, d.y / h + .5]; });
+      const photo = tex(PHOTOS + name + '-1600.jpg', true);
+      const mesh = new THREE.Mesh(quad(p.corners, uv1), baked(R.dir + p.lm, p.scale, photo));
+      mesh.userData = { shot: R.set.length - 1 }; R.scene.add(mesh); R.prints.push(mesh);
+      photo.onUpdate = () => {
+        const ia = photo.image.width / photo.image.height, sa = p.aspect;
+        mesh.material.uniforms.crop.value.set(...(ia > sa ? [(1 - sa / ia) / 2, 0, sa / ia, 1] : [0, (1 - ia / sa) / 2, 1, ia / sa])); photo.onUpdate = null;
+      };
+    });
+    if (room.bench) { R.pending++;
+      new GLTFLoader().load(R.dir + room.bench.file, gl => {
+        const m = baked(R.dir + room.bench.map, room.bench.scale);
+        gl.scene.traverse(o => { if (o.isMesh) { o.material = m; if (!o.geometry.attributes.uv1) o.geometry.setAttribute('uv1', o.geometry.attributes.uv); } });
+        R.scene.add(gl.scene); done();
+      }, undefined, done); }
+    // the doorways: a stencil mask at the far edge of each, something to click, and a sign above naming the room beyond
+    const dark = new THREE.Color(room.background || '#ddd').getHSL({}).l < .35;
+    for (const d of room.doors) {
+      const P = V(d.center), n = V(d.normal), j = wrap(i + (d.to === 'next' ? 1 : -1));
+      const side = new THREE.Vector3(0, 1, 0).cross(n).normalize(), ry = Math.atan2(-n.x, -n.z);
+      const opening = (at, inset = 0) => { const g = new THREE.PlaneGeometry(d.width - inset, d.height - inset / 2); const m = new THREE.Mesh(g);
+        m.position.copy(at).setY((d.height - inset / 2) / 2); m.rotation.y = ry; return m; };
+      const mask = opening(P); mask.material = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, stencilWrite: true,
+        stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, side: THREE.DoubleSide });
+      const hit = opening(P.clone().addScaledVector(n, -.25)); hit.visible = false; hit.userData = { door: R.doors.length };
+      R.scene.add(hit); R.hits.push(hit);
+      // the sign: the next room's name in plain lettering on the wall above the doorway
+      const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 128; const g = cv.getContext('2d');
+      g.font = '500 70px "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif'; g.letterSpacing = '6px';
+      g.fillStyle = dark ? '#d9d3c8' : '#3b3733'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(TITLES[j], 512, 66);
+      const st = new THREE.CanvasTexture(cv); st.colorSpace = THREE.SRGBColorSpace; st.anisotropy = 8;
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .2125), keep(new THREE.MeshBasicMaterial({ map: st, transparent: true, toneMapped: false,
+        color: new THREE.Color(dark ? .62 : .9, dark ? .62 : .9, dark ? .62 : .9) })));
+      sign.position.copy(P).addScaledVector(n, -.254).setY(d.height + .32); sign.rotation.y = ry; sign.userData = { door: R.doors.length };
+      R.scene.add(sign); R.hits.push(sign);
+      R.doors.push({ to: d.to, j, P, n, mask, width: d.width, height: d.height, ry });
+    }
+    viewpoints(R); done();
+    return R;
   });
-  buildWalls(room);
-  if (room.bench) { pending++;
-  new GLTFLoader().load(room.bench.file, gl => {
-    const m = baked(room.bench.map, room.bench.scale);
-    gl.scene.traverse(o => { if (o.isMesh) { o.material = m; if (!o.geometry.attributes.uv1) o.geometry.setAttribute('uv1', o.geometry.attributes.uv); } });
-    scene.add(gl.scene); done();
-  }, undefined, done); }
-  done();
-});
+  return R.loaded;
+}
+const ensureNeighbours = R => Promise.all(R.doors.map(d => loadRoom(d.j)));
+// where room j sits, seen from room i through door d of room i: turn it so the two doorways face each other, and line them up
+function portal(R, d) {
+  const S = rooms[d.j]; if (!S?.data) return null;
+  const e = S.doors.find(x => x.to === (d.to === 'next' ? 'prev' : 'next'));
+  const angle = (v) => Math.atan2(v.x, v.z);
+  const rot = new THREE.Matrix4().makeRotationY(angle(d.n.clone().negate()) - angle(e.n));
+  const t = d.P.clone().sub(e.P.clone().applyMatrix4(rot));
+  return { S, e, M: new THREE.Matrix4().makeTranslation(t.x, t.y, t.z).multiply(rot) };
+}
 
-/* ---------- moving around: one viewpoint per wall, drag to look ---------- */
-// The arrows only turn to each wall in turn (front, right, back, left). Each viewpoint stands square to its wall, at the
-// distance where that wall's photos just fill the screen, so it adapts to the window's shape (a phone stands further back).
+/* ---------- viewpoints: one per wall, plus an overview ---------- */
 const WALL_ORDER = ['front', 'right', 'back', 'left'];
-let walls = [], STOPS = [{ pos: [0, 1.6, 0], look: [0, 1.55, -4] }];
-function wallStops() {
-  if (!walls.length) return;
+function viewpoints(R) {
+  const [w, h, d] = R.data.size, room1 = R.i === 0;
+  R.OVERVIEW = room1 ? { pos: [-3.7, 3.9, 3.5], look: [.8, .6, -1.8] } : { pos: [-w / 2 + 1.2, h - .55, d / 2 - .6], look: [w * .08, .6, -d * .22] };
+  R.OPENING = room1 ? { pos: [.6, 4.15, 3.5], look: [0, .8, -3.6] } : { pos: [w * .06, h - .4, d / 2 - .6], look: [0, .8, -d / 2 + .4] };
+  R.CENTRE = room1 ? V([0, .7, -.3]) : V([0, .7, -d * .04]); R.CEIL = room1 ? 4.0 : h - .55; R.LIMIT = [w / 2 - .8, d / 2 - .6];
+  const by = {};
+  R.data.prints.forEach(p => (by[p.wall] ||= []).push(p));
+  // the back wall's view takes in both doorways and their signs, so you can see where they lead
+  const doorPts = R.data.doors.flatMap(d => { const P = V(d.center), n = V(d.normal), side = new THREE.Vector3(0, 1, 0).cross(n).normalize(), f = P.clone().addScaledVector(n, -.25);
+    return [f.clone().addScaledVector(side, d.width / 2 + .1).setY(.2), f.clone().addScaledVector(side, -d.width / 2 - .1).setY(d.height + .5)]; });
+  R.walls = WALL_ORDER.filter(k => by[k] || k === 'back').map(k => {
+    const ps = by[k] || [];
+    const n = k === 'back' ? V(R.data.doors[0].normal).negate() : (P0 => P0[1].clone().sub(P0[0]).cross(P0[3].clone().sub(P0[0])).normalize())(ps[0].corners.map(V));
+    const right = new THREE.Vector3(0, 1, 0).cross(n).normalize();
+    const pts = [...ps.flatMap(p => p.corners.map(V)), ...(k === 'back' ? doorPts : [])], along = pts.map(v => v.dot(right)), ys = pts.map(v => v.y);
+    const lo = Math.min(...along), hi = Math.max(...along), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const c = pts.reduce((s, v) => s.add(v), new THREE.Vector3()).multiplyScalar(1 / pts.length);
+    const center = c.addScaledVector(right, (lo + hi) / 2 - c.dot(right)).setY((y0 + y1) / 2);
+    return { name: k, n, center, width: hi - lo, height: y1 - y0, room: Math.abs(n.x) > .5 ? w : d };
+  });
+  wallStops(R);
+}
+function wallStops(R) {
   const vf = THREE.MathUtils.degToRad(camera.fov) / 2, hf = Math.atan(Math.tan(vf) * camera.aspect);
-  STOPS = walls.map(w => {
+  R.STOPS = R.walls.map(w => {
     const d = Math.min(w.room - .5, Math.max((w.width / 2 + 1.0) / Math.tan(hf), (w.height / 2 + .9) / Math.tan(vf)));   // a metre of wall either side
     return { pos: w.center.clone().addScaledVector(w.n, d).setY(1.6).toArray(), look: w.center.toArray() };
   });
 }
-function buildWalls(room) {
-  const by = {};
-  for (const p of room.prints) (by[p.wall] ||= []).push(p);
-  walls = WALL_ORDER.filter(k => by[k]).map(k => {
-    const ps = by[k], P0 = ps[0].corners.map(V);
-    const n = P0[1].clone().sub(P0[0]).cross(P0[3].clone().sub(P0[0])).normalize(), right = new THREE.Vector3(0, 1, 0).cross(n).normalize();
-    const pts = ps.flatMap(p => p.corners.map(V)), along = pts.map(v => v.dot(right)), ys = pts.map(v => v.y);
-    const lo = Math.min(...along), hi = Math.max(...along), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const c = pts.reduce((s, v) => s.add(v), new THREE.Vector3()).multiplyScalar(1 / pts.length);
-    const center = c.addScaledVector(right, (lo + hi) / 2 - c.dot(right)).setY((y0 + y1) / 2);
-    return { name: k, n, center, width: hi - lo, height: y1 - y0, room: Math.abs(n.x) > .5 ? HERE.size[0] : HERE.size[2] };   // room: distance to the opposite wall
-  });
-  wallStops();
-}
-/* Moving between views is a flight: each arrow lifts the camera up towards the skylight, sweeps across the room and
-   settles in front of the next wall. The page opens the same way, gliding down from high in a corner to the bison. */
-let OVERVIEW = { pos: [-3.7, 3.9, 3.5], look: [.8, .6, -1.8] };       // high in the corner behind the entrance, the whole room in view
-let OPENING = { pos: [.6, 4.15, 3.5], look: [0, .8, -3.6] };        // where the opening flight starts: high above the entrance
-let CENTRE = V([0, .7, -.3]), CEIL = 4.0, LIMIT = [4.2, 3.4];         // what the camera looks at passing over; flight height; how far it may go
-let DOORWAY = null;                                                    // just inside and just outside the doorway
-let stop = 0, yaw = 0, pitch = 0, anim = null;                         // stop: 0-3 a wall, -1 the overview
-const look = { pos: new THREE.Vector3(...OPENING.pos), at: new THREE.Vector3(...OPENING.look) };
-function setupRoom() {
-  const [w, h, d] = HERE.size, [dx, , dz] = HERE.door;
-  if (RI > 0) {                     // rooms 2-5: the same viewpoints, scaled to the room
-    OVERVIEW = { pos: [-w / 2 + 1.2, h - .55, d / 2 - .5], look: [w * .08, .6, -d * .22] };
-    OPENING = { pos: [w * .06, h - .4, d / 2 - .5], look: [0, .8, -d / 2 + .4] };
-    CENTRE = V([0, .7, -d * .04]); CEIL = h - .55; LIMIT = [w / 2 - .8, d / 2 - .6];
-  }
-  DOORWAY = { inside: V([dx, 1.65, dz - 1.1]), outside: V([dx, 1.65, dz + 1.6]), into: V([dx * .4, 1.5, 0]) };
-  if (FROM) { look.pos.copy(DOORWAY.outside); look.at.set(dx, 1.6, dz - 3); }      // arriving: start in the doorway
-  else { look.pos.set(...OPENING.pos); look.at.set(...OPENING.look); }
-  const name = i => ROOMS[(i + ROOMS.length) % ROOMS.length];
-  document.getElementById('here').textContent = HERE.title;
-  document.title = HERE.title + ' · Rohit Ainapure';
-  for (const [id, j] of [['prevRoom', RI - 1], ['nextRoom', RI + 1]]) {
-    const b = document.getElementById(id), r = name(j);
-    b.querySelector('span').textContent = r.title || ''; b.setAttribute('aria-label', 'Go to the room ' + (r.title || ''));
-    b.onclick = () => leave(j, id === 'prevRoom' ? 'next' : 'prev');
-  }
-}
-// room titles for the buttons: room 1's is above; the others come from their room.json (fetched lightly here)
-ROOMS.forEach((r, i) => { if (!r.title) fetch(r.dir + 'room.json').then(x => x.json()).then(j => { r.title = j.title;
-  const b = document.getElementById(i === (RI + ROOMS.length - 1) % ROOMS.length ? 'prevRoom' : i === (RI + 1) % ROOMS.length ? 'nextRoom' : '');
-  if (b) { b.querySelector('span').textContent = j.title; b.setAttribute('aria-label', 'Go to the room ' + j.title); }
-  if (i === RI) document.getElementById('here').textContent = j.title; }).catch(() => {}); });
-// leaving: walk to the doorway and through it, fading out, then open the next room
-function leave(j, from) {
-  const a = { pos: look.pos.clone(), at: look.at.clone() };
-  const pts = [a.pos, DOORWAY.inside, DOORWAY.outside], aims = [a.at, DOORWAY.inside.clone().add(V([0, 0, 2])), DOORWAY.outside.clone().add(V([0, 0, 3]))];
-  if (a.pos.distanceTo(DOORWAY.inside) < .3) { pts.splice(0, 1); aims.splice(0, 1); }
-  anim = { path: new THREE.CatmullRomCurve3(pts, false, 'centripetal'), aim: new THREE.CatmullRomCurve3(aims, false, 'centripetal'),
-           t0: performance.now(), dur: still.matches ? 1 : 2400, yaw0: yaw, pitch0: pitch, leaving: true };
-  document.getElementById('fade').style.transitionDelay = still.matches ? '0s' : '1.3s';
-  document.getElementById('fade').style.opacity = 1;
-  const k = (j + ROOMS.length) % ROOMS.length;
-  setTimeout(() => { location.href = `?room=${k + 1}&from=${from}`; }, still.matches ? 300 : 2300);
-}
+
+/* ---------- moving: flights inside a room, walks between rooms ---------- */
+let stop = 0, lastWall = 0, yaw = 0, pitch = 0, anim = null, opened = false;   // stop: a wall, or -1 for the overview
+const look = { pos: new THREE.Vector3(), at: new THREE.Vector3() };
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const poseOf = s => ({ pos: V(s.pos), at: V(s.look) });
-const target = () => poseOf(stop < 0 ? OVERVIEW : STOPS[stop]);
-const clampRoom = v => v.set(THREE.MathUtils.clamp(v.x, -LIMIT[0], LIMIT[0]), v.y, THREE.MathUtils.clamp(v.z, -LIMIT[1], LIMIT[1]));
-function fly(next, { dur = 3000, via = null } = {}) {
+const target = () => poseOf(stop < 0 ? cur.OVERVIEW : cur.STOPS[stop]);
+const clampRoom = v => v.set(THREE.MathUtils.clamp(v.x, -cur.LIMIT[0], cur.LIMIT[0]), v.y, THREE.MathUtils.clamp(v.z, -cur.LIMIT[1], cur.LIMIT[1]));
+function curve(pts) { return new THREE.CatmullRomCurve3(pts, false, 'centripetal'); }
+function fly(next, { dur = 3000 } = {}) {
   const a = { pos: look.pos.clone(), at: look.at.clone() }; stop = next; const b = target();
   // the top of the flight: up under the ceiling and back across the room, far enough to see both walls
-  const atMid = a.at.clone().add(b.at).multiplyScalar(.5).lerp(CENTRE, .45); atMid.y = .9;
+  const atMid = a.at.clone().add(b.at).multiplyScalar(.5).lerp(cur.CENTRE, .45); atMid.y = .9;
   const away = new THREE.Vector3(-atMid.x, 0, -atMid.z); if (away.lengthSq() < .01) away.set(0, 0, 1);
-  const top = clampRoom(away.normalize().multiplyScalar(3.4)); top.y = CEIL;
-  if (stop < 0) { top.copy(a.pos).lerp(b.pos, .5); top.y = Math.max(top.y, 3.6); atMid.copy(a.at).lerp(b.at, .5); }
-  const pts = via ? [a.pos, via.pos, top, b.pos] : [a.pos, top, b.pos], aims = via ? [a.at, via.at, atMid, b.at] : [a.at, atMid, b.at];
-  anim = { path: new THREE.CatmullRomCurve3(pts, false, 'centripetal'),
-           aim: new THREE.CatmullRomCurve3(aims, false, 'centripetal'),
+  const top = clampRoom(away.normalize().multiplyScalar(3.4)); top.y = cur.CEIL;
+  if (stop < 0) { top.copy(a.pos).lerp(b.pos, .5); top.y = Math.max(top.y, cur.CEIL - .4); atMid.copy(a.at).lerp(b.at, .5); }
+  anim = { path: curve([a.pos, top, b.pos]), aim: curve([a.at, atMid, b.at]), M: new THREE.Matrix4(),
            t0: performance.now(), dur: still.matches ? 1 : dur, yaw0: yaw, pitch0: pitch };
   overviewBtn.setAttribute('aria-pressed', stop < 0);
 }
-let lastWall = 0;
-const go = i => { const n = ((i % STOPS.length) + STOPS.length) % STOPS.length; lastWall = n; fly(n); };
+// walking through doorway k: up to the doorway at eye height, through it, into the next room and on to its first wall
+function walk(k) {
+  if (anim?.walk) return;
+  const d = cur.doors[k], pt = portal(cur, d); if (!pt) return;
+  const { S, e, M } = pt, eye = 1.62, toC = v => v.clone().applyMatrix4(M);
+  const s0 = poseOf(S.STOPS[0]);
+  const before = d.P.clone().addScaledVector(d.n, -1.5).setY(eye), mid = d.P.clone().setY(eye);
+  const after = toC(e.P.clone().addScaledVector(e.n, -1.6).setY(eye));
+  const end = toC(s0.pos), endAt = toC(s0.at);
+  const pts = [look.pos.clone(), before, mid, after, end], aims = [look.at.clone(), d.P.clone().setY(1.45), toC(e.P.clone().addScaledVector(e.n, -4).setY(1.5)), toC(S.CENTRE.clone().setY(1.5)), endAt];
+  if (look.pos.distanceTo(before) < .6) { pts.splice(1, 1); aims.splice(1, 1); }
+  const len = curve(pts).getLength();
+  anim = { path: curve(pts), aim: curve(aims), M: new THREE.Matrix4(), t0: performance.now(), dur: still.matches ? 1 : THREE.MathUtils.clamp(len / 1.7, 3.6, 7.5) * 1000,
+           yaw0: yaw, pitch0: pitch, walk: { d, S, Minv: M.clone().invert() } };
+}
+// stepping over the threshold: the next room becomes the one we're in, and coordinates move to its frame
+function enter(S, Minv) {
+  look.pos.applyMatrix4(Minv); look.at.applyMatrix4(Minv); anim.M.premultiply(Minv); anim.walk.done = true;
+  cur = S; stop = 0; lastWall = 0;
+  history.replaceState(null, '', '?room=' + (S.i + 1) + (q.get('exposure') ? '&exposure=' + q.get('exposure') : ''));
+  updateLabels(); ensureNeighbours(S);
+}
+const go = i => { const n = wrap2(i); lastWall = n; fly(n); };
+const wrap2 = i => ((i % cur.STOPS.length) + cur.STOPS.length) % cur.STOPS.length;
 const overviewBtn = document.getElementById('overview');
 overviewBtn.onclick = () => stop < 0 ? go(lastWall) : fly(-1, { dur: 2200 });
 document.getElementById('prevStop').onclick = () => go(stop < 0 ? lastWall : stop - 1);
 document.getElementById('nextStop').onclick = () => go(stop < 0 ? lastWall : stop + 1);
-addEventListener('keydown', e => { if (!view.hidden) return;
+document.getElementById('toPrev').onclick = () => walk(cur.doors.findIndex(d => d.to === 'prev'));
+document.getElementById('toNext').onclick = () => walk(cur.doors.findIndex(d => d.to === 'next'));
+addEventListener('keydown', e => { if (!view.hidden || !cur) return;
   if (e.key === 'ArrowLeft') document.getElementById('prevStop').click(); if (e.key === 'ArrowRight') document.getElementById('nextStop').click();
   if (e.key === 'ArrowUp' && stop >= 0) fly(-1, { dur: 2200 }); if (e.key === 'ArrowDown' && stop < 0) go(lastWall); });
+function updateLabels() {
+  document.title = TITLES[cur.i] + ' · Rohit Ainapure';
+  for (const d of cur.doors) { const b = document.getElementById(d.to === 'prev' ? 'toPrev' : 'toNext'); b.textContent = 'Walk into the next room: ' + TITLES[d.j]; }
+}
 
 let drag = null, moved = 0;
 stage.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw, pitch }; moved = 0; stage.classList.add('drag'); stage.setPointerCapture(e.pointerId); });
-stage.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved = Math.max(moved, Math.hypot(dx, dy));
+stage.addEventListener('pointermove', e => { if (!drag) { hover(e); return; } const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved = Math.max(moved, Math.hypot(dx, dy));
   yaw = THREE.MathUtils.clamp(drag.yaw + dx * .0035, -1.2, 1.2); pitch = THREE.MathUtils.clamp(drag.pitch + dy * .0025, -.45, .45); });
 stage.addEventListener('pointerup', e => { stage.classList.remove('drag'); if (drag && moved < 5) pick(e); drag = null; });
-
 const ray = new THREE.Raycaster();
-function pick(e) {
+function under(e) {
+  if (!cur) return null;
   ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), camera);
-  const hit = ray.intersectObjects(prints)[0]; if (hit) openView(hit.object.userData.slot);
+  return ray.intersectObjects([...cur.prints, ...cur.hits])[0]?.object || null;
 }
+function hover(e) { const o = under(e); stage.style.cursor = o ? 'pointer' : ''; }
+function pick(e) { const o = under(e); if (!o) return; if ('door' in o.userData) walk(o.userData.door); else openView(o.userData.shot); }
 
 /* ---------- full-size photo ---------- */
 const view = document.getElementById('view'), big = document.getElementById('big'); let shown = 0;
-function show(k) { shown = (k + SET.length) % SET.length; const n = SET[shown]; big.src = PHOTOS + n + '-large.jpg'; big.alt = ALT[n] || ''; }
+function show(k) { const set = cur.set; shown = (k + set.length) % set.length; const n = set[shown]; big.src = PHOTOS + n + '-large.jpg'; big.alt = ALT[n] || ''; }
 function openView(k) { show(k); view.hidden = false; requestAnimationFrame(() => view.classList.add('on')); document.getElementById('close').focus(); }
 function closeView() { view.classList.remove('on'); setTimeout(() => view.hidden = true, 350); }
 document.getElementById('close').onclick = closeView;
@@ -304,31 +322,55 @@ addEventListener('keydown', e => { if (view.hidden) return; if (e.key === 'Escap
   const set = on => { c.hidden = !on; b.setAttribute('aria-expanded', on); };
   b.onclick = e => { e.stopPropagation(); set(c.hidden); }; addEventListener('click', e => { if (!c.contains(e.target)) set(false); }); }
 
-/* ---------- frame loop ---------- */
+/* ---------- drawing: this room, then each neighbour only inside its doorway ---------- */
+const maskScene = new THREE.Scene();
+function stencil(R, ref) {
+  for (const m of R.mats) { m.stencilWrite = ref > 0; m.stencilRef = ref; m.stencilFunc = THREE.EqualStencilFunc;
+    m.stencilZPass = m.stencilFail = m.stencilZFail = THREE.KeepStencilOp; }
+}
+function draw() {
+  renderer.clear(true, true, true);
+  cur.scene.matrix.identity(); cur.scene.matrixWorldNeedsUpdate = true; stencil(cur, 0); renderer.render(cur.scene, camera);
+  cur.doors.forEach((d, k) => {
+    const pt = portal(cur, d); if (!pt) return;
+    d.mask.material.stencilRef = k + 1; maskScene.add(d.mask); renderer.render(maskScene, camera); maskScene.remove(d.mask);
+    pt.S.scene.matrix.copy(pt.M); pt.S.scene.matrixWorldNeedsUpdate = true; stencil(pt.S, k + 1); renderer.render(pt.S.scene, camera);
+  });
+}
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeWalk = t => t * t * (3 - 2 * t);
 function frame() {
   const now = performance.now();
-  if (anim) {
-    const t = Math.min(1, (now - anim.t0) / anim.dur), k = ease(t);
-    anim.path.getPoint(k, look.pos); anim.aim.getPoint(k, look.at);
-    yaw = anim.yaw0 * (1 - k); pitch = anim.pitch0 * (1 - k);          // any look-around eases back to straight ahead
-    if (t >= 1 && !anim.leaving) anim = null; else if (t >= 1) { /* hold in the doorway while the next room opens */ }
-  } else if (opened) { const g = target(); look.pos.copy(g.pos); look.at.copy(g.at); }
-  const d = look.at.clone().sub(look.pos).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw);
-  const side = d.clone().cross(new THREE.Vector3(0, 1, 0)).normalize(); d.applyAxisAngle(side, -pitch);
-  camera.position.copy(look.pos); camera.lookAt(look.pos.clone().add(d));
-  renderer.render(scene, camera); requestAnimationFrame(frame);
+  if (cur) {
+    if (anim) {
+      const t = Math.min(1, (now - anim.t0) / anim.dur), k = anim.walk ? easeWalk(t) : ease(t);
+      look.pos.copy(anim.path.getPoint(k)).applyMatrix4(anim.M); look.at.copy(anim.aim.getPoint(k)).applyMatrix4(anim.M);
+      yaw = anim.yaw0 * (1 - Math.min(1, k * 2)); pitch = anim.pitch0 * (1 - Math.min(1, k * 2));
+      if (anim.walk && !anim.walk.done && look.pos.clone().sub(anim.walk.d.P).dot(anim.walk.d.n) > .02) enter(anim.walk.S, anim.walk.Minv);
+      if (t >= 1) anim = null;
+    } else if (opened) { const g = target(); look.pos.copy(g.pos); look.at.copy(g.at); }
+    const d = look.at.clone().sub(look.pos).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw);
+    const side = d.clone().cross(new THREE.Vector3(0, 1, 0)).normalize(); d.applyAxisAngle(side, -pitch);
+    camera.position.copy(look.pos); camera.lookAt(look.pos.clone().add(d)); camera.updateMatrixWorld();
+    draw();
+  }
+  requestAnimationFrame(frame);
 }
-let opened = false;                                                   // until the opening flight, hold the high view
-function ready() { window.READY = true; 
-  setTimeout(() => { lastWall = 0; opened = true;
-    if (FROM) fly(0, { dur: 4200, via: { pos: DOORWAY.inside, at: DOORWAY.into } });   // walk in through the doorway, then up and over to the first wall
-    else fly(0, { dur: 5200 }); }, FROM ? 150 : 500); const l = document.getElementById('loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 800);
-  setTimeout(() => { const h = document.getElementById('hint'); if (h) h.style.opacity = 0; }, 6000); }
+
+/* ---------- start ---------- */
+const first = wrap((+q.get('room') || 1) - 1);
+loadRoom(first).then(R => {
+  cur = R; look.pos.copy(V(R.OPENING.pos)); look.at.copy(V(R.OPENING.look)); updateLabels();
+  return Promise.all([R.textures, ensureNeighbours(R)]);
+}).then(() => {
+  window.READY = true;
+  setTimeout(() => { lastWall = 0; opened = true; fly(0, { dur: 5200 }); }, 500);
+  const l = document.getElementById('loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 800);
+  setTimeout(() => { const h = document.getElementById('hint'); if (h) h.style.opacity = 0; }, 7000);
+});
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight;
-  camera.fov = camera.aspect < 1 ? 78 : 62; camera.updateProjectionMatrix(); wallStops(); });
-window.go = go; window.fly = fly; window.leave = leave;
-addEventListener('pageshow', e => { if (e.persisted) document.getElementById('fade').style.opacity = 0; });   // coming back with the browser's back button
+  camera.fov = camera.aspect < 1 ? 78 : 62; camera.updateProjectionMatrix(); rooms.forEach(R => R?.walls && wallStops(R)); });
+window.go = go; window.fly = fly; window.walk = walk; window.state = () => ({ room: cur?.i, stop, anim: !!anim });
 requestAnimationFrame(frame);
 </script>
 </body>

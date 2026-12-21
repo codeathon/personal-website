@@ -40,13 +40,13 @@ rsync -avh --progress photos/ ubuntu@SERVER_IP:/var/www/media/photos/
 To rebake (Blender 5.3 as a Python module, `pip install bpy opencv-python-headless`):
 
 ```bash
-python tools/blender/bake_a.py 128        # about 15 minutes on 2 CPU cores; rewrites gallery/room.json, gallery/lm/ and gallery/bench.glb
+python tools/blender/bake_a.py 128        # room 1, about 15 minutes on 2 CPU cores; rewrites gallery/room.json, gallery/lm/ and gallery/bench.glb
 python tools/blender/gallery_a.py entry 1280 64 render.png   # a still render of the same room (needs photos/ locally)
 ```
 
 ## Five rooms (`gallery/rooms/`)
 
-The gallery is five rooms in a ring (1 ↔ 2 ↔ 3 ↔ 4 ↔ 5 ↔ 1). The buttons at the bottom walk you out through the doorway into the room before or after; `gallery/?room=N` opens room N directly.
+The gallery is five rooms in a ring (1 ↔ 2 ↔ 3 ↔ 4 ↔ 5 ↔ 1). Each room has two doorways at the ends of its back wall, with the next room's name above each. Through a doorway you see into the room beyond (the page draws the neighbouring rooms only inside their doorway, a stencil "portal", so the ring needn't fit together in real space); clicking a doorway walks you through without reloading. `gallery/?room=N` opens room N directly.
 
 | Room | Theme | Look | Folder |
 |---|---|---|---|
@@ -59,7 +59,7 @@ The gallery is five rooms in a ring (1 ↔ 2 ↔ 3 ↔ 4 ↔ 5 ↔ 1). The butto
 Rooms 2–5 are described in `tools/blender/room_defs.py` (shape, wall and floor finishes, light, which photo hangs where) and baked like room 1:
 
 ```bash
-python tools/blender/bake_room.py beach 128      # about 20 minutes per room on 2 CPU cores; writes gallery/rooms/beach/
+python tools/blender/bake_room.py beach 128      # 6 to 17 minutes per room on 2 CPU cores; writes gallery/rooms/beach/
 python tools/blender/rooms.py beach entry 1400 96 beach.png   # a still render of the room (photos from $PHOTOS)
 ```
 
