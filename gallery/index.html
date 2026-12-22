@@ -121,14 +121,18 @@ function loadRoom(i) {
   const tex = (url, srgb) => { R.pending++; const t = tl.load(url, done, undefined, done); if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; };
   const keep = m => (R.mats.push(m), m);
-  R.loaded = fetch(R.dir + 'room.json').then(r => r.json()).then(room => {
+  // room.json is always checked with the server; the baked textures carry a version made from its text, so after a re-bake
+  // a browser can't pair the new layout with textures it saved from the old one
+  R.loaded = fetch(R.dir + 'room.json', { cache: 'no-cache' }).then(r => r.text()).then(txt => {
+    const room = JSON.parse(txt); let hash = 5381; for (let c = 0; c < txt.length; c++) hash = (hash * 33 ^ txt.charCodeAt(c)) >>> 0;
+    const ver = '?v=' + hash.toString(36);
     R.data = room; R.pending++;
     const gain = room.exposure || .9;
     const baked = (url, scale, photo = null) => keep(new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide,
       uniforms: { map: { value: tex(url) }, scale: { value: scale * gain }, photo: { value: photo }, hasPhoto: { value: photo ? 1 : 0 },
                   crop: { value: new THREE.Vector4(0, 0, 1, 1) } } }));
     const flat = c => keep(new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(...c.map(x => x * gain)), side: THREE.DoubleSide }));
-    for (const s of room.surfaces) R.scene.add(new THREE.Mesh(quad(s.corners), baked(R.dir + s.map, s.scale)));
+    for (const s of room.surfaces) R.scene.add(new THREE.Mesh(quad(s.corners), baked(R.dir + s.map + ver, s.scale)));
     for (const s of room.emit) R.scene.add(new THREE.Mesh(quad(s.corners), flat(s.color)));
     for (const b of room.boxes) {
       const mn = V(b.min), mx = V(b.max), sz = mx.clone().sub(mn);
@@ -154,7 +158,7 @@ function loadRoom(i) {
       const w = p.width, h = p.width / p.aspect;
       const uv1 = P.flatMap(v => { const d = v.clone().sub(ctr); return [d.dot(right) / w + .5, d.y / h + .5]; });
       const photo = tex(PHOTOS + name + '-1600.jpg', true);
-      const mesh = new THREE.Mesh(quad(p.corners, uv1), baked(R.dir + p.lm, p.scale, photo));
+      const mesh = new THREE.Mesh(quad(p.corners, uv1), baked(R.dir + p.lm + ver, p.scale, photo));
       mesh.userData = { shot: R.set.length - 1 }; R.scene.add(mesh); R.prints.push(mesh);
       photo.onUpdate = () => {
         const ia = photo.image.width / photo.image.height, sa = p.aspect;
@@ -163,7 +167,7 @@ function loadRoom(i) {
     });
     if (room.bench) { R.pending++;
       new GLTFLoader().load(R.dir + room.bench.file, gl => {
-        const m = baked(R.dir + room.bench.map, room.bench.scale);
+        const m = baked(R.dir + room.bench.map + ver, room.bench.scale);
         gl.scene.traverse(o => { if (o.isMesh) { o.material = m; if (!o.geometry.attributes.uv1) o.geometry.setAttribute('uv1', o.geometry.attributes.uv); } });
         R.scene.add(gl.scene); done();
       }, undefined, done); }
