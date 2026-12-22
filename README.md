@@ -101,9 +101,27 @@ For a local preview, link the media folder into the clone: `mkdir -p media/music
 
 `journal/terrible-two/` is the first story. Scrolling moves the rider along the recorded ride in `ride.json` (mile, elevation in feet, minutes after midnight, temperature, feet climbed, position, and the county outlines for the map). Each `<section data-mile="...">` in `index.html` is one stop, so changing the story means editing that text.
 
-`journal/long-way-home/` is the New Mexico to Denver story: six days on one scroll, with Rohit's own Strava notes unchanged, 65 photos and 3 short clips. `ride.json` holds, for each day, the elevation of the ride and its road in miles, turned so the start is at the top. `data-mile` on a photo is where on that day's road it was taken (worked out from its time), and the rider on the map follows it. The photos and clips are served from `/photos/journal/long-way-home/`: `NNNN-800.jpg` and `NNNN-1600.jpg` (`-2400` for the full-width ones), `NNNN.mp4` with a `NNNN.jpg` still. Location data is removed from all of them.
+### Writing a story
 
-To add a ride: copy the `terrible-two` folder, replace `ride.json` and the sections, then set `url` in `rides.json`. Cut off the ends of any route that starts or stops at home. Photos go in `/photos/`, not in this repo.
+`journal/long-way-home/` is a written story: a cover picture, a few photos and the words. The words are in `story.txt`, a plain text file that `journal/story.js` turns into the page:
+
+```
+The title
+One line under it
+[cover 6500]
+
+A paragraph. Leave an empty line between paragraphs.
+
+# A heading, if you want one
+
+[photo 6152: The caption]
+
+[photo 6152]
+```
+
+Photos come from the folder named in that story's `index.html` (`/photos/journal/long-way-home/`), as `NAME-1600.jpg`, plus `NAME-2400.jpg` for the cover. They are not in this repo.
+
+To add a story: copy the `long-way-home` folder, change the title, description and photo folder in `index.html`, write `story.txt`, then set the ride's `url` in `rides.json`. A ride's shape there should not start or stop at home: cut the ends off.
 
 The night trail behind the front page (Blender as a Python module):
 
