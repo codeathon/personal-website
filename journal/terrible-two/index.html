@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Terrible Two · Rohit Ainapure</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A first double century: 200 miles through Sonoma County in one day, June 2022">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icons/alpaca-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Rohit Ainapure"><meta property="og:url" content="https://rohitainapure.com/journal/terrible-two/">
+<meta property="og:title" content="The Terrible Two"><meta property="og:description" content="A first double century: 200 miles through Sonoma County in one day, June 2022">
+<meta property="og:image" content="https://rohitainapure.com/icons/alpaca-512.png"><meta name="twitter:card" content="summary">
+<script src="/nav.js?v=3" defer></script>
+<style>
+*{box-sizing:border-box}
+html{--bar:#0b1024;background:#070b1c}
+body{margin:0;color:#f6efe4;font:19px/1.55 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+a{color:inherit}
+#scene{position:fixed;inset:0;width:100%;height:100%}
+main{position:relative}
+section{min-height:110vh;display:flex;flex-direction:column;justify-content:center;width:min(500px,100% - 44px);margin-left:max(22px,8vw);padding-bottom:24vh;text-shadow:0 1px 10px rgb(6 10 28/.55)}
+section:last-of-type{min-height:112vh}
+h1{margin:0;font-weight:400;font-size:clamp(46px,6vw,86px);line-height:1}
+h2{margin:0;font-weight:400;font-size:clamp(30px,3.2vw,44px);line-height:1.1}
+p{margin:14px 0 0;max-width:33em}
+.when{margin:0 0 6px;font-size:18px;color:#ffe3b8}
+blockquote{margin:18px 0 0;font-style:italic;font-size:24px;line-height:1.35}
+#map{position:fixed;right:4vw;top:9vh;width:min(42vw,620px);height:min(27vw,390px)}
+#unit{position:fixed;right:4vw;top:calc(9vh + min(27vw,390px) + 14px);display:grid;grid-template-columns:repeat(4,auto);gap:0 26px;padding:12px 20px 11px;border-radius:14px;background:#0d0f12;box-shadow:0 0 0 2px #2b2e33,0 10px 30px rgb(0 0 0/.35);font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#unit div{font-size:27px;line-height:1.1;color:#f4f6f2;transition:opacity .25s}
+#unit small{display:block;font-size:13px;color:#a9b0ad}
+#unit.dead div{opacity:0}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:22px 0 0}dt{font-size:26px;line-height:1.2}dd{margin:0;align-self:center;color:#d9d2dc;font-size:17px}
+@media(max-width:820px){section{margin-left:22px;padding-bottom:30vh}#map{position:static;width:100%;height:56vw;margin-top:20px}#unit{top:auto;bottom:34px;left:12px;right:12px;gap:0;justify-content:space-between;padding:9px 14px}#unit div{font-size:20px}#unit small{font-size:13px}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<aside id="unit" aria-hidden="true"><div><small>Time</small><span id="uT"></span></div><div><small>Miles</small><span id="uM"></span></div><div><small>Temp</small><span id="uF"></span></div><div><small>Climbed</small><span id="uC"></span></div></aside>
+<main>
+<!-- Each section is one stop on the ride. data-mile is where the rider is when that text is on screen. -->
+<section data-mile="0"><h1>The Terrible Two</h1><p>June 18, 2022. Sonoma County, California. My first double century: 200 miles in one day.</p><canvas id="map" role="img" aria-label="Map of the route: a loop from Sebastopol through Napa Valley and the Geysers, out to the Pacific and back"></canvas></section>
+<section data-mile="0"><p class="when">Six weeks before</p><h2>Ten times up Hawk Hill, in sneakers</h2><p>I drove out for climbing repeats and found I’d left my cycling shoes at home.</p><blockquote>“Actually sneakers are not too bad for uphills.”</blockquote></section>
+<section data-mile="0.3"><p class="when">5:02 am, mile 0</p><h2>Sebastopol, in the dark</h2><p>45 degrees. The sun is still 45 minutes away.</p></section>
+<section data-mile="14.4"><p class="when">5:51 am, mile 14</p><h2>Sunrise, and the coldest minute of the day</h2><p>36 degrees. By lunch it will be 90.</p></section>
+<section data-mile="27.9"><p class="when">7:03 am, mile 28</p><h2>Trinity Grade</h2><p>The first real wall: 1,486 feet in under five miles, then down the other side into Napa Valley.</p></section>
+<section data-mile="53.5"><p class="when">8:31 am, mile 54</p><h2>Calistoga</h2><p>Ten minutes off the bike.</p><blockquote>“Rode with multiple groups of very experienced double century riders, learned a lot.”</blockquote></section>
+<section data-mile="83.5"><p class="when">11:30 am, mile 84</p><h2>The Geysers</h2><p>Nine miles up, 2,909 feet, an hour and a half. This is the top of the whole ride, at about 2,670 feet. There are 116 miles to go.</p></section>
+<section data-mile="110.5"><p class="when">1:09 pm, mile 111</p><h2>Lunch at Lake Sonoma</h2><p>27 minutes, the longest stop of the day. My head unit reads 90 degrees when I roll out.</p></section>
+<section data-mile="125.9"><p class="when">3:57 pm, mile 126</p><h2>Skaggs Springs Road</h2><p>38 miles and 5,312 feet of climbing from the lake to the ocean. Up, down, up again. I leave lunch at 1:37 and reach the coast at 5:53.</p><blockquote>“Suffered a lot.”</blockquote></section>
+<section data-mile="148"><p class="when">5:53 pm, mile 148</p><h2>The Pacific</h2><p>54 degrees again, and the ocean after 148 miles.</p></section>
+<section data-mile="164.4"><p class="when">8:05 pm, mile 164</p><h2>Fort Ross</h2><p>One more wall, straight up from the sea: 1,376 feet in 2.3 miles, with 162 already in my legs. The sun sets half an hour after the top.</p></section>
+<section data-mile="183.8"><p class="when">9:34 pm, mile 184</p><h2>Monte Rio</h2><p>Dark again. Six minutes, then the last climb.</p></section>
+<section data-mile="190.35" data-dead><p class="when">10:14 pm, mile 190</p><h2>The screen goes black</h2><blockquote>“I finished it and I survived! My head unit didn’t though.”</blockquote><p>Ten miles left, and no more numbers.</p></section>
+<section data-mile="190.35" data-home><h2>Five minutes to spare</h2><p>I made it to the finish with five minutes left to earn credit toward the California Triple Crown.</p><dl><dt>200.3</dt><dd>miles, from the riders I finished with</dd><dt>18,832</dt><dd>feet climbed</dd><dt>17:55</dt><dd>hours and minutes</dd></dl></section>
+<section data-mile="190.35" data-home><p class="when">Four days later</p><h2>“Legs still work, kinda”</h2><p>One sore knee, and a rear tire that took quite the beating on those gnarly downhills.</p><p><a href="/journal/">Pick another adventure</a></p></section>
+</main>
+<script>
+/* The page is one long day. Scrolling moves the rider along the real ride (ride.json, recorded that day), and the sky, the sun,
+   the map and the head unit follow. The hills along the bottom are the ride's own elevation. */
+{
+  const $ = i => document.getElementById(i), scene = $('scene'), g = scene.getContext('2d'), map = $('map'), m2 = map.getContext('2d'), unit = $('unit'), secs = [...document.querySelectorAll('section')];
+  const TOTAL = 200.3, RISE = 347, SET = 1238, calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let R = null, D = 1, W, H, pos = null, seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const STARS = Array.from({ length: 260 }, () => [rnd(), rnd() * .72, .4 + rnd() ** 4 * 1.2, .3 + rnd() * .7]);
+  // the sky by the clock, in minutes after midnight: [time, overhead, at the horizon]
+  const SKY = [[300, '#070c24', '#1f2348'], [325, '#101a40', '#54406a'], [347, '#2c4a78', '#c07a62'], [385, '#2f6288', '#8fa3a8'], [480, '#24638f', '#6f9db3'], [800, '#1f5f8e', '#7aa3b0'], [1080, '#265f88', '#8fa0a0'], [1190, '#344f78', '#b98a66'], [1238, '#2c3764', '#c0654a'], [1262, '#161d45', '#5b3a5c'], [1295, '#080d25', '#1a1c3c'], [1400, '#050818', '#0e1128']].map(([t, a, b]) => [t, hex(a), hex(b)]);
+  function hex(h) { return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); }
+  const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), css = c => `rgb(${c.map(Math.round).join(',')})`, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  function sky(t) { let i = 1; while (i < SKY.length - 1 && SKY[i][0] < t) i++; const a = SKY[i - 1], b = SKY[i], k = clamp((t - a[0]) / (b[0] - a[0]), 0, 1); return [mix(a[1], b[1], k), mix(a[2], b[2], k)]; }
+  const at = (key, mile) => { const M = R.mile, i = clamp(Math.floor(mile / M[M.length - 1] * (M.length - 1)), 0, M.length - 2), k = clamp((mile - M[i]) / (M[i + 1] - M[i]), 0, 1); return R[key][i] + (R[key][i + 1] - R[key][i]) * k; };
+  function where() {                                  // which stop the middle of the window is at: a fraction between two sections
+    const y = innerHeight * .46; let f = 0; const mid = secs.map(s => { const r = s.getBoundingClientRect(); return r.top + r.height * .42; });
+    for (let i = 0; i < mid.length - 1; i++) if (y >= mid[i]) f = i + clamp((y - mid[i]) / (mid[i + 1] - mid[i]), 0, 1); return f;
+  }
+  function size() { D = Math.min(devicePixelRatio, 2); W = innerWidth; H = innerHeight; scene.width = W * D; scene.height = H * D; map.width = map.clientWidth * D; map.height = map.clientHeight * D; pos = null; }
+  const deadAt = secs.findIndex(s => 'dead' in s.dataset);
+  function frame() {
+    requestAnimationFrame(frame); if (!R) return; const goal = where(), next = pos === null || calm ? goal : Math.abs(goal - pos) < .0008 ? goal : pos + (goal - pos) * .14; if (next === pos) return; pos = next;
+    const i = Math.min(Math.floor(pos), secs.length - 2), k = clamp((pos - i - .12) / .76, 0, 1), a = +secs[i].dataset.mile, b = +secs[i + 1].dataset.mile, mile = a + (b - a) * k, dead = pos > deadAt - .1, home = clamp((pos - deadAt - .45) * 2.2, 0, 1), t = pos < 1.6 ? 300 : at('min', mile);
+    paint(mile, t, dead, home); chart(mile, dead, home);
+    unit.classList.toggle('dead', dead); const c = at('min', mile), h = Math.floor(c / 60); $('uT').textContent = `${(h + 11) % 12 + 1}:${String(Math.floor(c % 60)).padStart(2, '0')}`; $('uM').textContent = mile.toFixed(1); $('uF').textContent = Math.round(at('temp', mile)) + '°'; $('uC').textContent = Math.round(at('up', mile) / 10) * 10 >= 1000 ? (Math.round(at('up', mile) / 10) * 10).toLocaleString('en-US') + ' ft' : Math.round(at('up', mile)) + ' ft';
+  }
+  const X = mile => W * (.03 + .94 * mile / TOTAL), Y = ft => H - (W < 821 ? 112 : 26) - Math.max(0, ft + 40) / 2710 * H * (W < 821 ? .13 : .24);
+  function ridge(ctx, to) { const n = R.mile.length; for (let j = 0; j < n && R.mile[j] <= to; j++) ctx.lineTo(X(R.mile[j]), Y(R.ft[j])); if (to < R.mile[n - 1]) ctx.lineTo(X(to), Y(at('ft', to))); }
+  function paint(mile, t, dead, home) {
+    g.setTransform(D, 0, 0, D, 0, 0); const [top, low] = sky(dead ? 1400 : t), s = g.createLinearGradient(0, 0, 0, H * .86); s.addColorStop(0, css(top)); s.addColorStop(.45, css(mix(top, low, .32))); s.addColorStop(1, css(low)); g.fillStyle = s; g.fillRect(0, 0, W, H);
+    const dark = dead ? 1 : clamp(Math.max((338 - t) / 30, (t - 1250) / 40), 0, 1); if (dark) { g.fillStyle = '#eef1ff'; for (const [x, y, r, o] of STARS) { g.globalAlpha = o * dark; g.beginPath(); g.arc(x * W, y * H, r, 0, 7); g.fill(); } g.globalAlpha = 1; }
+    const p = (t - RISE) / (SET - RISE); if (!dead && p > -.01 && p < 1.01) {      // the sun stands over the rider, as high as the hour
+      const sx = X(mile), alt = Math.sin(Math.PI * clamp(p, 0, 1)), sy = H * .80 - alt * H * .66 + (p < 0 || p > 1 ? 30 : 0), warm = 1 - clamp(alt * 2.2, 0, 1), col = mix([255, 244, 214], [255, 176, 104], warm), glow = g.createRadialGradient(sx, sy, 0, sx, sy, 190); glow.addColorStop(0, `rgba(${col.map(Math.round)},.55)`); glow.addColorStop(1, `rgba(${col.map(Math.round)},0)`); g.fillStyle = glow; g.fillRect(sx - 190, sy - 190, 380, 380); g.fillStyle = css(col); g.globalAlpha = .92; g.beginPath(); g.arc(sx, sy, 19, 0, 7); g.fill(); g.globalAlpha = 1; }
+    const ground = mix([18, 14, 16], low, dead ? .03 : .16); g.fillStyle = css(ground); g.beginPath(); g.moveTo(0, H); g.lineTo(0, Y(74)); ridge(g, 999); g.lineTo(X(TOTAL), Y(90)); g.lineTo(W, Y(90)); g.lineTo(W, H); g.fill();
+    g.lineJoin = g.lineCap = 'round'; g.strokeStyle = 'rgb(255 214 150/.95)'; g.lineWidth = 2.2; g.beginPath(); ridge(g, mile); g.stroke();
+    if (dead) { g.setLineDash([2, 8]); g.strokeStyle = `rgb(255 214 150/${.35 + home * .4})`; const x0 = X(R.mile[R.mile.length - 1]), y0 = Y(R.ft[R.ft.length - 1]); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + (X(TOTAL) - x0) * home, y0 + (Y(90) - y0) * home); g.stroke(); g.setLineDash([]); }
+    const rx = dead ? X(R.mile[R.mile.length - 1]) + (X(TOTAL) - X(R.mile[R.mile.length - 1])) * home : X(mile), ry = dead ? Y(R.ft[R.ft.length - 1]) + (Y(90) - Y(R.ft[R.ft.length - 1])) * home : Y(at('ft', mile));
+    const gl = g.createRadialGradient(rx, ry, 0, rx, ry, 34); gl.addColorStop(0, 'rgb(255 220 160/.75)'); gl.addColorStop(1, 'rgb(255 220 160/0)'); g.fillStyle = gl; g.fillRect(rx - 34, ry - 34, 68, 68); g.fillStyle = '#fff7e6'; g.beginPath(); g.arc(rx, ry, 4.5, 0, 7); g.fill();
+  }
+  const PLACES = [['Sebastopol', 38.4144, -122.8275, 1, 14], ['Calistoga', 38.5839, -122.5812, 1, 4], ['The Geysers', 38.7759, -122.8223, 1, -8], ['Lake Sonoma', 38.7167, -122.9982, 0, -10], ['Fort Ross', 38.5191, -123.246, -1, 14], ['Monte Rio', 38.4642, -123.0098, -1, 14], ['Pacific', 38.425, -123.30, 0, 0]];
+  function chart(mile, dead, home) {
+    const w = map.width / D, h = map.height / D, c = Math.cos(38.58 * Math.PI / 180), x0 = -123.44, x1 = -122.3, y0 = 38.36, y1 = 38.81, s = Math.min(w / ((x1 - x0) * c), h / (y1 - y0)), ox = (w - (x1 - x0) * c * s) / 2, oy = (h - (y1 - y0) * s) / 2, P = (la, lo) => [ox + (lo - x0) * c * s, oy + (y1 - la) * s];
+    m2.setTransform(D, 0, 0, D, 0, 0); m2.clearRect(0, 0, w, h); m2.save(); m2.beginPath(); for (const r of R.land) { r.forEach(([lo, la], j) => m2[j ? 'lineTo' : 'moveTo'](...P(la, lo))); m2.closePath(); } m2.fillStyle = 'rgb(8 12 26/.34)'; m2.fill();
+    m2.globalCompositeOperation = 'destination-in'; for (const f of [m2.createLinearGradient(0, 0, w, 0), m2.createLinearGradient(0, 0, 0, h)]) { f.addColorStop(0, 'transparent'); f.addColorStop(.2, '#000'); f.addColorStop(.8, '#000'); f.addColorStop(1, 'transparent'); m2.fillStyle = f; m2.fillRect(0, 0, w, h); } m2.restore();
+    const line = to => { m2.beginPath(); for (let j = 0; j < R.lat.length && R.mile[j] <= to; j++) m2.lineTo(...P(R.lat[j], R.lon[j])); m2.stroke(); }; m2.lineJoin = m2.lineCap = 'round'; m2.lineWidth = 1.6; m2.strokeStyle = 'rgb(255 255 255/.38)'; line(999); m2.lineWidth = 3; m2.strokeStyle = '#ffd696'; line(mile);
+    m2.font = '14px "Iowan Old Style",Palatino,Georgia,serif'; m2.textBaseline = 'middle'; for (const [n, la, lo, side, dy] of PLACES) { if (n === 'Pacific' && w < 420) continue; const [x, y] = P(la, lo); m2.fillStyle = n === 'Pacific' ? 'rgb(255 255 255/.6)' : '#f6efe4'; m2.textAlign = side > 0 ? 'left' : side < 0 ? 'right' : 'center'; m2.shadowColor = 'rgb(6 10 28/.8)'; m2.shadowBlur = 5; if (n !== 'Pacific') { m2.beginPath(); m2.arc(x, y, 2.6, 0, 7); m2.fill(); } m2.fillText(n, side < 0 ? Math.max(x - 7, m2.measureText(n).width + 3) : x + side * 7, y + dy); m2.shadowBlur = 0; }
+    if (dead) { const e = P(R.lat[R.lat.length - 1], R.lon[R.lon.length - 1]), z = P(R.lat[0], R.lon[0]); m2.setLineDash([2, 6]); m2.lineWidth = 2; m2.strokeStyle = 'rgb(255 214 150/.8)'; m2.beginPath(); m2.moveTo(...e); m2.lineTo(e[0] + (z[0] - e[0]) * home, e[1] + (z[1] - e[1]) * home); m2.stroke(); m2.setLineDash([]); }
+    else { const [x, y] = P(at('lat', mile), at('lon', mile)); m2.fillStyle = '#fff7e6'; m2.beginPath(); m2.arc(x, y, 5, 0, 7); m2.fill(); }
+  }
+  addEventListener('resize', size); size(); fetch('ride.json', { cache: 'no-cache' }).then(r => r.json()).then(r => { R = r; requestAnimationFrame(frame); });
+}
+</script>
+</body>
+</html>

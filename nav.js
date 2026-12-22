@@ -2,7 +2,7 @@
    It stays hidden, slides in when the pointer moves (or on a tap, or a Tab key), and leaves again shortly after.
    It has no colour of its own: it softens what is behind it. A page sets --bar on <html> to the colour there, and the text turns dark or light to suit. */
 {
-  const PAGES = [['Home', '/'], ['Gallery', '/gallery/'], ['Music', '/music/'], ['Adventure Journal', null]];      // null: not built yet, shown dimmed
+  const PAGES = [['Home', '/'], ['Gallery', '/gallery/'], ['Music', '/music/'], ['Adventure Journal', '/journal/']];      // null instead of an address: not built yet, shown dimmed
   const STAY = 700, FIRST = 1600;                    // how long it stays after the pointer stops, and when the page opens (ms)
   const css = document.createElement('style');
   css.textContent = `
@@ -27,7 +27,7 @@
   const here = location.pathname.replace(/index\.html$/, '');
   for (const [name, url] of PAGES) {
     const a = document.createElement('a'), s = document.createElement('span'); s.textContent = name; a.append(s);
-    if (url) { a.href = url; if (url === here) a.setAttribute('aria-current', 'page'); } else { a.setAttribute('aria-disabled', 'true'); a.title = 'Coming soon'; }
+    if (url) { a.href = url; if (url === here || (url !== '/' && here.startsWith(url))) a.setAttribute('aria-current', 'page'); } else { a.setAttribute('aria-disabled', 'true'); a.title = 'Coming soon'; }
     bar.append(a);
   }
   document.body.prepend(bar);

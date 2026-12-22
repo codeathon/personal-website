@@ -34,7 +34,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 <meta property="og:title" content="Rohit Ainapure"><meta property="og:description" content="Photographs, music and adventures">
 <meta property="og:image" content="https://rohitainapure.com/icons/alpaca-512.png"><meta property="og:image:width" content="512"><meta property="og:image:height" content="512"><meta property="og:image:alt" content="An alpaca looking at you">
 <meta name="twitter:card" content="summary">
-<script src="/nav.js?v=2" defer></script>
+<script src="/nav.js?v=3" defer></script>
 </head>
 <body>
 <h1>Rohit Ainapure</h1>
@@ -46,7 +46,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
    shapes, wide and tall; its .json says where the doors and the flames are. Pointing at a door brightens it; clicking walks in. */
 {
   const PLACES = {                                    // url: null while a page isn't built; through: the colour on the far side
-    'Gallery': { url: '/gallery/', through: '#1a1918' }, 'Music': { url: '/music/', through: '#120b07' }, 'Adventure Journal': { url: null } };
+    'Gallery': { url: '/gallery/', through: '#1a1918' }, 'Music': { url: '/music/', through: '#120b07' }, 'Adventure Journal': { url: '/journal/', through: '#070b1c' } };
   const court = document.getElementById('court'), veil = document.getElementById('veil'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const wantTall = () => innerWidth / innerHeight < 1.1;       // below this the wide picture would lose the outer doors
   let info = null, shape = '', at = [0, 0, 1], leaving = false, run = 0;

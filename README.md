@@ -95,6 +95,21 @@ and a spectrum ribbon of the voice. The audio mix can be switched while it plays
 
 For a local preview, link the media folder into the clone: `mkdir -p media/music && ln -s /path/to/hls media/music/yaman-dhrupad`.
 
+## Adventure Journal (`/journal/`)
+
+`journal/index.html` is the night sky where each constellation is a real ride. The list is `journal/rides.json`: name, place, date, the shape of the route (0 to 1 in a box) and its stars. A ride with a `url` opens its story; one without shows as "Not written yet".
+
+`journal/terrible-two/` is the first story. Scrolling moves the rider along the recorded ride in `ride.json` (mile, elevation in feet, minutes after midnight, temperature, feet climbed, position, and the county outlines for the map). Each `<section data-mile="...">` in `index.html` is one stop, so changing the story means editing that text.
+
+To add a ride: copy the `terrible-two` folder, replace `ride.json` and the sections, then set `url` in `rides.json`. Cut off the ends of any route that starts or stops at home. Photos go in `/photos/`, not in this repo.
+
+The night trail behind the front page (Blender as a Python module):
+
+```bash
+python tools/blender/trail_night.py journal/night-wide.jpg 1920 1080 64
+python tools/blender/trail_night.py journal/night-tall.jpg 1080 1920 64
+```
+
 ## Credits
 
 3D models, all CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/):

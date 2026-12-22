@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Adventure Journal · Rohit Ainapure</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Rides by Rohit Ainapure, each one drawn from its real route">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icons/alpaca-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Rohit Ainapure"><meta property="og:url" content="https://rohitainapure.com/journal/">
+<meta property="og:title" content="Adventure Journal"><meta property="og:description" content="Rides by Rohit Ainapure, each one drawn from its real route">
+<meta property="og:image" content="https://rohitainapure.com/icons/alpaca-512.png"><meta name="twitter:card" content="summary">
+<script src="/nav.js?v=3" defer></script>
+<style>
+*{box-sizing:border-box}
+html{--bar:#0b1024;background:#02030b}
+body{margin:0;color:#f6efe4;font:19px/1.55 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+a{color:inherit}
+body{position:relative}
+#night{position:absolute;left:0;bottom:0;width:100%;height:100vh;object-fit:cover;object-position:50% 100%;-webkit-mask:linear-gradient(transparent,#000 30%);mask:linear-gradient(transparent,#000 30%)}
+#stars{position:fixed;inset:0;width:100%;height:100%}
+main{position:relative;min-height:100vh;padding:clamp(58px,7.5vh,90px) 3vw 25vh}
+h1{margin:0;text-align:center;font-weight:400;font-size:clamp(28px,3vw,42px);line-height:1.1}
+main>p{margin:4px 0 clamp(10px,2vh,24px);text-align:center;color:#c3bccb}
+#sky{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(8px,1.8vh,22px) clamp(18px,3.6vw,70px);max-width:1360px;margin:auto}
+#sky>*{display:block;width:clamp(150px,18.5vw,262px);text-align:center;text-decoration:none;outline:none;-webkit-tap-highlight-color:transparent}
+#sky svg{display:block;width:100%;height:clamp(110px,16.5vh,190px);overflow:visible}
+#sky path{fill:none;stroke:#ffdca6;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;opacity:.66;transition:opacity .4s,stroke-width .4s}
+#sky circle{fill:#fff6e2;transition:r .4s}
+#sky .halo{fill:url(#g);opacity:.55;transition:opacity .4s}
+#sky b{display:block;margin-top:8px;font-weight:400;font-style:italic;font-size:20px;line-height:1.15}
+#sky span{display:block;margin-top:3px;font-size:15px;line-height:1.3;color:#c3bccb}
+#sky .later{opacity:.72;transition:opacity .4s}
+#sky .later path{stroke:#b9c3e6}
+#sky :is(a,.later):is(:hover,:focus-visible){opacity:1}
+#sky :is(a,.later):is(:hover,:focus-visible) path{opacity:1;stroke-width:1.7}
+#sky :is(a,.later):is(:hover,:focus-visible) .halo{opacity:1}
+#sky a:focus-visible b,#sky .later:focus-visible b{text-decoration:underline;text-underline-offset:4px}
+#sky .draw path{animation:draw 1.5s ease-out both}
+@keyframes draw{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}
+#veil{position:fixed;inset:0;background:#0a1030;opacity:0;pointer-events:none;transition:opacity .6s}
+@media(max-width:700px){main{padding-bottom:46vh}#sky{gap:26px 5vw}#sky>*{width:42vw}#sky svg{height:136px}#sky b{font-size:18px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+html #mark{position:absolute}
+</style>
+</head>
+<body>
+<picture><source media="(max-aspect-ratio:1/1)" srcset="night-tall.jpg?v=1"><img id="night" src="night-wide.jpg?v=1" alt=""></picture>
+<canvas id="stars" aria-hidden="true"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><radialGradient id="g"><stop offset="0" stop-color="#ffe2b0" stop-opacity=".9"/><stop offset="1" stop-color="#ffe2b0" stop-opacity="0"/></radialGradient></svg>
+<main>
+<h1>Adventure Journal</h1>
+<p>Every shape is a real ride. Pick one.</p>
+<div id="sky"></div>
+</main>
+<div id="veil"></div>
+<script>
+/* The sky holds one constellation per ride, drawn from rides.json: `line` is the route (ends near home trimmed), `stars` the
+   nights or the turning points. A ride with a `url` opens its story; the others are dimmed until they are written. */
+{
+  const NS = 'http://www.w3.org/2000/svg', el = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  fetch('rides.json', { cache: 'no-cache' }).then(r => r.json()).then(rides => {
+    for (const r of rides) {
+      const box = document.createElement(r.url ? 'a' : 'div'); if (r.url) box.href = r.url; else { box.className = 'later'; box.tabIndex = 0; }
+      const s = el('svg', { viewBox: `-6 -6 ${r.w * 100 + 12} ${r.h * 100 + 12}`, 'aria-hidden': 'true' });
+      for (const leg of r.line) s.append(el('path', { d: 'M' + leg.map(p => (p[0] * 100).toFixed(1) + ' ' + (p[1] * 100).toFixed(1)).join('L'), pathLength: 1 }));
+      r.stars.forEach(([x, y], i) => { const big = i === 0 || i === r.stars.length - 1; s.append(el('circle', { class: 'halo', cx: x * 100, cy: y * 100, r: big ? 6 : 4 }), el('circle', { cx: x * 100, cy: y * 100, r: big ? 1.3 : .9 })); });
+      const b = document.createElement('b'), a = document.createElement('span'), c = document.createElement('span'); b.textContent = r.name; a.textContent = r.where; c.textContent = r.url ? r.when : 'Not written yet'; box.append(s, b, a, c);
+      const go = () => { box.classList.remove('draw'); void box.offsetWidth; box.classList.add('draw'); }; box.addEventListener('pointerenter', go); box.addEventListener('focus', go);
+      if (r.url) box.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); veil.style.opacity = 1; setTimeout(() => location.href = r.url, 550); });
+      document.getElementById('sky').append(box);
+    }
+  });
+  const veil = document.getElementById('veil'); addEventListener('pageshow', () => veil.style.opacity = 0);
+  const c = document.getElementById('stars'), x = c.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let S = [], seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const size = () => { const d = Math.min(devicePixelRatio, 2); c.width = innerWidth * d; c.height = innerHeight * d; x.setTransform(d, 0, 0, d, 0, 0); seed = 7;
+    S = Array.from({ length: Math.round(innerWidth * innerHeight / 5200) }, () => ({ x: rnd() * innerWidth, y: rnd() ** 1.25 * innerHeight * .66, r: .35 + rnd() ** 4 * 1.1, a: .2 + rnd() * .6, p: rnd() * 6.3, w: .4 + rnd() * 1.4 })); draw(0); };
+  const draw = t => { x.clearRect(0, 0, innerWidth, innerHeight); x.fillStyle = '#e8ecff'; for (const s of S) { x.globalAlpha = s.a * (1 - s.y / innerHeight * 1.1) * (calm ? 1 : .75 + .25 * Math.sin(t / 1000 * s.w + s.p)); x.beginPath(); x.arc(s.x, s.y, s.r, 0, 7); x.fill(); } };
+  addEventListener('resize', size); size(); if (!calm) (function loop(t) { draw(t); requestAnimationFrame(loop); })(0);
+}
+</script>
+</body>
+</html>
