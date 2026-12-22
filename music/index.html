@@ -16,6 +16,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #room img,#spill{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
 #spill{mix-blend-mode:screen}
 #video{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:#000;object-fit:contain}
+#plaque{position:absolute;transform:translate(-50%,0);font:italic 400 13px/1.2 "Iowan Old Style",Palatino,Georgia,serif;color:rgb(255 236 210/.72);white-space:nowrap;text-shadow:0 1px 3px rgb(0 0 0/.8);pointer-events:none;display:none}
 #bigplay{position:absolute;width:96px;height:96px;border-radius:50%;border:0;background:rgb(255 248 236/.9);color:#2a1a10;display:grid;place-items:center;box-shadow:0 6px 30px rgb(0 0 0/.5);transform:translate(-50%,-50%);transition:opacity .3s}
 #bigplay svg{width:40px;height:40px;margin-left:6px}
 #bigplay.gone{opacity:0;pointer-events:none}
@@ -54,7 +55,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 /* full screen: the video fills the space above the notation, the notation runs the width of the screen above the bar */
 body.full{background:#000}
 body.full #room{background:#000}
-body.full #room img,body.full #spill,body.full #title{display:none}
+body.full #room img,body.full #spill,body.full #title,body.full #plaque{display:none!important}
 body.full #video{transform:none!important;width:100vw;height:var(--vh,70vh);object-fit:cover;object-position:50% 45%}   /* fill the width; trims a little off the top and bottom */
 body.full #bigplay{left:50%!important;top:calc(var(--vh,70vh)/2)!important}
 body.full #notation{left:12px!important;right:12px;width:auto!important;transform:none;bottom:82px;background:rgb(10 6 4/.72)}
@@ -69,7 +70,7 @@ body.full #now{transform-origin:top right}
   html,body{overflow:auto;height:auto}
   body{display:flex;flex-direction:column;padding-bottom:16px}
   #room{position:relative;inset:auto;width:100%;aspect-ratio:16/9;order:1}
-  #room img,#spill{display:none}
+  #room img,#spill,#plaque{display:none!important}
   #video{position:relative;width:100%;height:100%;transform:none!important}
   #bigplay{left:50%!important;top:50%!important}
   .panel,  #title{order:0;margin-top:10px}
@@ -87,6 +88,7 @@ body.full #now{transform-origin:top right}
   <img id="base" alt="">
   <canvas id="spill"></canvas>
   <video id="video" playsinline preload="metadata" aria-label="Raag Yaman, dhrupad, performed by Rohit Ainapure"></video>
+  <div id="plaque">Pt. Vasantrao Fulambrikar</div>
   <button id="bigplay" type="button" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="currentColor"/></svg></button>
 </div>
 <header id="title" class="panel">
@@ -142,7 +144,7 @@ function homography(w, h, pts) {
   a = x1 - x0 + g * x1; b = x3 - x0 + hh * x3; c = x0; d = y1 - y0 + g * y1; e = y3 - y0 + hh * y3; f = y0;
   return `matrix3d(${a / w},${d / w},0,${g / w},${b / h},${e / h},0,${hh / h},0,0,1,0,${c},${f},0,1)`;
 }
-const ZOOM = Math.min(2, Math.max(1, +new URLSearchParams(location.search).get('zoom') || 1));   // how close the seat is to the screen
+const ZOOM = Math.min(2, Math.max(1, +new URLSearchParams(location.search).get('zoom') || 1.25));   // how close the seat is to the screen (?zoom=1 is the full room)
 function layout() {
   if (document.body.classList.contains('full')) {      // full screen: leave room under the video for the notation and the bar
     const top = $('notation').classList.contains('off') ? $('bar').getBoundingClientRect().top : $('notation').getBoundingClientRect().top;
@@ -159,6 +161,8 @@ function layout() {
   for (const el of [base, spill]) { el.style.width = W + 'px'; el.style.height = H + 'px'; el.style.transform = `translate(${ox}px,${oy}px) scale(${s})`; }
   const [bl, br, tr, tl] = roomInfo.screen.map(([u, v]) => [ox + u * W * s, oy + v * H * s]);
   video.style.transform = homography(1920, 1080, [tl, tr, br, bl]);
+  const pq = $('plaque');               // the name under the portrait in the recess, on the sill's front edge
+  if (roomInfo.portrait) { const [u, v] = roomInfo.portrait[4]; pq.style.left = ox + u * W * s + 'px'; pq.style.top = oy + v * H * s + 6 + 'px'; pq.style.display = 'block'; }
   const bp = $('bigplay'); bp.style.left = (tl[0] + br[0]) / 2 + 'px'; bp.style.top = (tl[1] + br[1]) / 2 + 'px';
   // the notation panel is a little wider than the screen, centred under it
   const n = $('notation'); n.style.width = Math.min(innerWidth - 40, Math.max(380, (br[0] - bl[0]) * 1.18)) + 'px';   // a little wider than the screen
