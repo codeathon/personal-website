@@ -101,6 +101,8 @@ For a local preview, link the media folder into the clone: `mkdir -p media/music
 
 `journal/terrible-two/` is the first story. Scrolling moves the rider along the recorded ride in `ride.json` (mile, elevation in feet, minutes after midnight, temperature, feet climbed, position, and the county outlines for the map). Each `<section data-mile="...">` in `index.html` is one stop, so changing the story means editing that text.
 
+`journal/long-way-home/` is the New Mexico to Denver story: six days on one scroll, with Rohit's own Strava notes unchanged. `ride.json` holds, for each day, the elevation of the ride and its road in miles, turned so the start is at the top. `data-mile` on a paragraph (or on a `<figure>` with a photo) hangs it beside that mile of the road.
+
 To add a ride: copy the `terrible-two` folder, replace `ride.json` and the sections, then set `url` in `rides.json`. Cut off the ends of any route that starts or stops at home. Photos go in `/photos/`, not in this repo.
 
 The night trail behind the front page (Blender as a Python module):
