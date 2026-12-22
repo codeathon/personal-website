@@ -49,6 +49,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--dim);background:#120b07;transition:opacity .8s;z-index:5}
 /* full screen: the video fills the space above the notation, the notation runs the width of the screen above the bar */
 body.full{background:#000}
+body.full #sitebar{display:none}
 body.full #room{background:#000}
 body.full #room img,body.full #spill,body.full #title,body.full #plaque{display:none!important}
 body.full #video{transform:none!important;width:100vw;height:var(--vh,70vh);object-fit:cover;object-position:50% 45%}   /* fill the width; trims a little off the top and bottom */
@@ -76,6 +77,7 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
   .panel.off{display:none}
   }
 </style>
+<script src="/nav.js?v=1" defer></script>
 </head>
 <body>
 <div id="room">
