@@ -1,6 +1,6 @@
 # rohitainapure.com
 
-Personal photography site: a 3D living room (three.js) where each photograph hangs in a framed, spotlit spot on the walls. The first room holds the "small in a big place" set.
+Rohit Ainapure's site: photographs in a 3D gallery, and a performance in a music room. The home page is an adobe courtyard with a doorway into each.
 
 ## Run locally
 
@@ -9,14 +9,15 @@ python3 -m http.server 8001
 # open http://localhost:8001
 ```
 
-No build step: `index.html` loads three.js and its addons from `vendor/`.
+No build step. The gallery loads three.js and its addons from `vendor/`.
 
 ## Layout
 
-- `index.html`: the room, lighting, frames and navigation
+- `index.html`: the home page, a courtyard with a doorway into each part of the site. `home/` holds the picture in two shapes (`courtyard-wide.jpg`, and `courtyard-tall.jpg` for phones), each with a `.json` saying where its doors and flames are. To open a new doorway, give its page a `url` in `PLACES`
+- `nav.js`: the bar on every page; add pages to `PAGES`
+- `gallery/`, `music/`: see below
 - `photos/`: **not in git.** Each photo at full size (`NN-large.jpg`) and 1600 px (`NN-1600.jpg`). On the server they live in `/var/www/media/photos/` and nginx serves them at `/photos/`. Locally, keep them in `photos/` next to `index.html` (ignored by git).
-- `models/`: furniture and floor (glTF), each with its `license.txt`
-- `textures/wall/`: wall material maps
+- `models/bench/`, `textures/wall/`: sources for baking gallery room 1 (the pages don't load them)
 - `vendor/`: three.js and addons
 
 ## Deploy
@@ -29,13 +30,19 @@ Photos are copied separately from the Mac:
 rsync -avh --progress photos/ ubuntu@SERVER_IP:/var/www/media/photos/
 ```
 
+To render the courtyard again (Blender 5.3 as a Python module; about 15 minutes a picture on 2 CPU cores):
+
+```bash
+PHOTO=photos/11-1600.jpg SCREEN=frame.jpg python tools/blender/courtyard.py home wide    # then the same with: tall
+```
+
 ## Gallery (baked)
 
-`gallery/` is a second room: a white-cube gallery under a skylight, with its light computed in Blender (Cycles) and baked into textures, so it looks like the renders while running in any browser.
+`gallery/` is a white-cube gallery under a skylight, with its light computed in Blender (Cycles) and baked into textures, so it looks like the renders while running in any browser.
 
 - `gallery/room.json`: every surface of the room with its baked texture (`gallery/lm/`), the print slots with their baked light maps, the light fittings, and the bench (`gallery/bench.glb`, its lighting baked in).
 - Each print slot has a light map with no photo in it. The page multiplies the photo in (photo × light), so any set of photos can hang in this layout without baking again. Sets are listed in `SETS` in `gallery/index.html`; `?set=name` picks one.
-- Photos load from `/photos/` like the living room (`NN-1600.jpg` in the room, `NN-large.jpg` full size).
+- Photos load from `/photos/` (`NN-1600.jpg` in the room, `NN-large.jpg` full size).
 
 To rebake (Blender 5.3 as a Python module, `pip install bpy opencv-python-headless`):
 

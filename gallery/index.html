@@ -27,7 +27,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .9s}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#1a1918;color:#bbb;transition:opacity .8s}
 :focus-visible{outline:3px solid #2f7bff;outline-offset:2px}
-#view{position:fixed;inset:0;background:#0d0d0d;display:grid;place-items:center;opacity:0;transition:opacity .35s}
+#view{position:fixed;z-index:50;inset:0;background:#0d0d0d;display:grid;place-items:center;opacity:0;transition:opacity .35s}
 #view.on{opacity:1}
 #view img{max-width:calc(100vw - 140px);max-height:calc(100vh - 80px);box-shadow:0 18px 50px rgb(0 0 0/.6)}
 #view button{position:absolute;width:48px;height:48px;border:0;border-radius:50%;background:#2a2a2a;color:#fff;display:grid;place-items:center}
@@ -41,6 +41,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"../vendor/three.module.min.js","three/addons/":"../vendor/addons/"}}</script>
+<script src="/nav.js?v=1" defer></script>
 </head>
 <body>
 <h1>Rohit Ainapure — photographs</h1>
@@ -294,6 +295,7 @@ addEventListener('keydown', e => { if (!view.hidden || !cur) return;
   if (e.key === 'ArrowLeft') document.getElementById('prevStop').click(); if (e.key === 'ArrowRight') document.getElementById('nextStop').click();
   if (e.key === 'ArrowUp' && stop >= 0) fly(-1, { dur: 2200 }); if (e.key === 'ArrowDown' && stop < 0) go(lastWall); });
 function updateLabels() {
+  document.documentElement.style.setProperty('--bar', cur.data.background || '#E9E6E0');      // the site's bar takes the room's colour
   document.title = TITLES[cur.i] + ' · Rohit Ainapure';
   for (const d of cur.doors) { const b = document.getElementById(d.to === 'prev' ? 'toPrev' : 'toNext'); b.textContent = 'Walk into the next room: ' + TITLES[d.j]; }
 }

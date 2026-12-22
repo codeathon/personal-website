@@ -22,10 +22,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #bigplay.gone{opacity:0;pointer-events:none}
 .panel{position:fixed;background:var(--glass);backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px) saturate(1.2);border:1px solid var(--line);border-radius:14px;transition:opacity .35s}
 .panel.off{opacity:0;pointer-events:none}
-/* title */
-#title{left:20px;top:18px;padding:12px 16px}
-#title h1{margin:0;font:600 19px/1.2 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;letter-spacing:.01em}
-#title p{margin:3px 0 0;color:var(--dim);font-size:13px}
 /* bottom: phrase trail, sargam roll, spectrum ribbon, and the controls */
 #notation{left:50%;bottom:82px;transform:translateX(-50%);width:min(820px,calc(100vw - 40px));padding:4px 10px 6px}
 #phrase{height:20px;font:500 15px/20px "Iowan Old Style",Palatino,Georgia,serif;white-space:nowrap;overflow:hidden;display:flex;justify-content:flex-end;mask-image:linear-gradient(90deg,transparent,#000 22%)}
@@ -49,8 +45,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--dim);background:#120b07;transition:opacity .8s;z-index:5}
 /* full screen: the video fills the space above the notation, the notation runs the width of the screen above the bar */
 body.full{background:#000}
+body.full #sitebar{display:none}
 body.full #room{background:#000}
-body.full #room img,body.full #spill,body.full #title,body.full #plaque{display:none!important}
+body.full #room img,body.full #spill,body.full #plaque{display:none!important}
 body.full #video{transform:none!important;width:100vw;height:var(--vh,70vh);object-fit:cover;object-position:50% 45%}   /* fill the width; trims a little off the top and bottom */
 body.full #bigplay{left:50%!important;top:calc(var(--vh,70vh)/2)!important}
 body.full #notation{left:12px!important;right:12px;width:auto!important;transform:none;bottom:82px;background:rgb(10 6 4/.72)}
@@ -67,7 +64,6 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
   #video{position:relative;width:100%;height:100%;transform:none!important}
   #bigplay{left:50%!important;top:50%!important}
   .panel{position:relative;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;width:auto!important;margin:8px 10px 0}
-  #title{order:0;margin-top:10px}
   #bar{order:2;flex-wrap:wrap;height:auto;padding:8px 10px;gap:8px}
   #mixes{order:5;width:100%;justify-content:center}
   #notation{order:3}
@@ -75,7 +71,9 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
   #show{order:5}
   .panel.off{display:none}
   }
+.sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}   /* read by screen readers and search, not shown */
 </style>
+<script src="/nav.js?v=1" defer></script>
 </head>
 <body>
 <div id="room">
@@ -85,10 +83,7 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
   <div id="plaque">Pt. Vasantrao Fulambrikar</div>
   <button id="bigplay" type="button" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="currentColor"/></svg></button>
 </div>
-<header id="title" class="panel">
-  <h1>Raag Yaman · Dhrupad</h1>
-  <p>Rohit Ainapure, voice · <span id="tonic"></span></p>
-</header>
+<h1 class="sr">Raag Yaman, dhrupad, sung by Rohit Ainapure</h1>
 <section id="notation" class="panel" aria-label="Live sargam notation">
   <div id="phrase"></div>
   <canvas id="roll"></canvas>
@@ -272,9 +267,6 @@ async function loadAnalysis() {
   const a = await (await fetch(MEDIA + 'analysis/analysis.json')).json();
   PITCH = new Int16Array(await (await fetch(MEDIA + 'analysis/' + a.pitch.file)).arrayBuffer());
   A = a;                                            // drawing starts once the pitch is in
-  const names = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
-  const midi = 69 + 12 * Math.log2(a.tonic_hz / 440);
-  $('tonic').textContent = `Sa = ${names[Math.round(midi) % 12]} (${a.tonic_hz.toFixed(1)} Hz)`;
   // how long each note has been held by any moment: cumulative time per swara (all octaves) from the note list
   // the spectrum ribbon tiles, coloured once with a warm palette
   SPEC = await Promise.all(a.spectrogram.tiles.map(name => new Promise(res => { const im = new Image(); im.onload = () => {
