@@ -46,6 +46,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 /* full screen: the video fills the space above the notation, the notation runs the width of the screen above the bar */
 body.full{background:#000}
 body.full #sitebar{display:none}
+#mark{right:22px;bottom:2px;font-size:12px}   /* under the controls */
+body.full #mark{bottom:1px;font-size:11px}
 body.full #room{background:#000}
 body.full #room img,body.full #spill,body.full #plaque{display:none!important}
 body.full #video{transform:none!important;width:100vw;height:var(--vh,70vh);object-fit:cover;object-position:50% 45%}   /* fill the width; trims a little off the top and bottom */
@@ -69,6 +71,7 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
   #notation{order:3}
   #roll{height:130px}
   #show{order:5}
+  #mark{position:static;order:9;margin:14px 14px 0;text-align:right}
   .panel.off{display:none}
   }
 .sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}   /* read by screen readers and search, not shown */
@@ -81,7 +84,7 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
 <meta property="og:title" content="Raag Yaman · Dhrupad · Rohit Ainapure"><meta property="og:description" content="A dhrupad performance in a baithak, with the sargam written out as it is sung">
 <meta property="og:image" content="https://rohitainapure.com/icons/alpaca-512.png"><meta property="og:image:width" content="512"><meta property="og:image:height" content="512"><meta property="og:image:alt" content="An alpaca looking at you">
 <meta name="twitter:card" content="summary">
-<script src="/nav.js?v=1" defer></script>
+<script src="/nav.js?v=2" defer></script>
 </head>
 <body>
 <div id="room">

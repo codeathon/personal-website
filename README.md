@@ -37,6 +37,13 @@ To render the courtyard again (Blender 5.3 as a Python module; about 15 minutes 
 PHOTO=photos/11-1600.jpg SCREEN=frame.jpg python tools/blender/courtyard.py home wide    # then the same with: tall
 ```
 
+### Protecting the media
+
+- The copyright line in the corner of every page comes from `nav.js`.
+- `python3 tools/tag_copyright.py photos` writes the name and copyright into the photo files. Run it on new photos before copying them to the server.
+- `tools/server/only-my-site.sh`, run once on the server, stops other sites from showing the photos and streams straight from it.
+- `robots.txt` asks AI training crawlers to stay away.
+
 ## Gallery (baked)
 
 `gallery/` is a white-cube gallery under a skylight, with its light computed in Blender (Cycles) and baked into textures, so it looks like the renders while running in any browser.
