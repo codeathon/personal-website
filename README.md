@@ -69,8 +69,8 @@ Their photos are named after the camera file (`DSC02268-1600.jpg`, `DSC02268-lar
 
 A baithak (a small music room) rendered in Blender, with the performance playing on the screen at the front. Around it,
 drawn from the video's own clock so they stay in step: the pitch of the voice against the notes of the raga (live
-sargam), meends marked as they happen, the last phrase written out in sargam, a raga map of the notes sung so far,
-loudness, and a spectrum ribbon of the voice. The audio mix can be switched while it plays.
+sargam), meends marked as they happen, the last phrase written out in sargam,
+and a spectrum ribbon of the voice. The audio mix can be switched while it plays.
 
 - `music/index.html`: the page; `music/room/`: the room (base.jpg, spill.jpg for the screen's light, baithak.json for the screen's corners), made by `tools/blender/baithak.py`
 - the video, audio and analysis are not in git: they live on the server in `/var/www/media/music/yaman-dhrupad/`
