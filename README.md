@@ -97,18 +97,22 @@ For a local preview, link the media folder into the clone: `mkdir -p media/music
 
 ## Adventure Journal (`/journal/`)
 
-`journal/index.html` is the night sky where each constellation is a real ride or run. The list is `journal/rides.json`: name, place, miles and feet climbed, date, the shape of the route (0 to 1 in a box) and its stars. A ride with a `url` opens its story; one without is dimmed and says "Not written yet" when pointed at.
+`journal/index.html` is the night sky where each constellation is a real ride or run. The list is `journal/rides.json`: name, place, miles and feet climbed, date, the shape of the route (0 to 1 in a box) and its stars. A ride with a `url` opens its story.
 
-`journal/terrible-two/` is the first story. Scrolling moves the rider along the recorded ride in `ride.json` (mile, elevation in feet, minutes after midnight, temperature, feet climbed, position, and the county outlines for the map). Each `<section data-mile="...">` in `index.html` is one stop, so changing the story means editing that text.
+Every adventure has a folder with the same three files, and `journal/ride.js` turns them into its page:
+
+- `ride.json`: the recording. The page shows the route and its hills, tied together: point at either one, or drag along it, and the rider moves on both, with the sky as it was at that hour. Fields: `mile`, `ft` (elevation), `min` (minutes after midnight on the day it began), `up` (feet climbed so far), `lat`, `lon`, and `temp` if it was recorded, all the same length; `legs` (where each day or part begins), `sun` (its sunrise and sunset), `parts` (their names), `places` (names on the map). The first and last miles near home are left out.
+- `story.txt`: the words, empty until they are written.
+- `index.html`: the title and description for the browser tab and link previews.
+
+The name, place, miles, climbing and date at the top of the page come from `rides.json`.
 
 ### Writing a story
 
-`journal/long-way-home/` is a written story: a cover picture, a few photos and the words. The words are in `story.txt`, a plain text file that `journal/story.js` turns into the page:
+Open the adventure's `story.txt` and write under the first lines:
 
 ```
-The title
-One line under it
-[cover 6500]
+// Lines that start with // don't show on the page.
 
 A paragraph. Leave an empty line between paragraphs.
 
@@ -119,9 +123,7 @@ A paragraph. Leave an empty line between paragraphs.
 [photo 6152]
 ```
 
-Photos come from the folder named in that story's `index.html` (`/photos/journal/long-way-home/`), as `NAME-1600.jpg`, plus `NAME-2400.jpg` for the cover. They are not in this repo.
-
-To add a story: copy the `long-way-home` folder, change the title, description and photo folder in `index.html`, write `story.txt`, then set the ride's `url` in `rides.json`. A ride's shape there should not start or stop at home: cut the ends off.
+Photos come from `/photos/journal/FOLDER/` as `NAME-1600.jpg`. They are not in this repo.
 
 The night trail behind the front page (Blender as a Python module):
 

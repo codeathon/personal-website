@@ -1,0 +1,4 @@
+// Scarpe Diem
+// Write the story under these lines. Lines that start with // don't show on the page.
+// Leave an empty line between paragraphs. A line that starts with "# " is a heading.
+// A photo is a line of its own:  [photo 6152]  or, with a caption,  [photo 6152: The caption]
