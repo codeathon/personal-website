@@ -403,10 +403,11 @@ function frame(now) {
 }
 
 /* ---------- start ---------- */
-fetch(ROOM + 'baithak.json').then(r => r.json()).then(info => {
+fetch(ROOM + 'baithak.json', { cache: 'no-cache' }).then(r => r.json()).then(info => {
   roomInfo = info; spill.width = info.width / 2; spill.height = info.height / 2;
   base.onload = () => { layout(); const l = $('loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 900); window.READY = true; };
-  base.src = ROOM + 'base.jpg'; spillImg.src = ROOM + 'spill.jpg';
+  const ver = '?v=' + (info.version || 0);      // changes with every render, so browsers don't keep an old room
+  base.src = ROOM + 'base.jpg' + ver; spillImg.src = ROOM + 'spill.jpg' + ver;
 }).catch(() => { $('loading').remove(); window.READY = true; });
 loadAnalysis().catch(e => console.warn('analysis', e));
 syncButtons(); requestAnimationFrame(frame);

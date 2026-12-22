@@ -2,7 +2,7 @@
 # fixed seat: base.jpg (the room, screen dark) and spill.jpg (only the light the screen throws into the room). The page
 # puts the video on the screen and tints spill.jpg by the video's colour, so the room glows with the performance.
 # Run:  python baithak.py OUTDIR [WIDTH] [SAMPLES]
-import bpy, bmesh, math, sys, os, json
+import bpy, bmesh, math, sys, os, json, time
 from mathutils import Vector, Matrix
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from room_defs import L, mat, wall_material, floor_material
@@ -184,7 +184,7 @@ extra = {}
 if PORTRAIT:
     pc = [Vector((PXC - PW/2, py, pz0)), Vector((PXC + PW/2, py, pz0)), Vector((PXC + PW/2, py, pz0 + PH)), Vector((PXC - PW/2, py, pz0 + PH)), Vector((PXC, Y1 - .05, PZ0 - .05))]
     extra['portrait'] = [[round(v.x, 5), round(1 - v.y, 5)] for v in (world_to_camera_view(scn, cam, p) for p in pc)]   # 4 corners, then the sill's front edge
-json.dump(dict(width=WIDTH, height=WIDTH * 9 // 16, screen=px, **extra, note='screen corners: bottom-left, bottom-right, top-right, top-left'),
+json.dump(dict(width=WIDTH, height=WIDTH * 9 // 16, screen=px, version=int(time.time()), **extra, note='screen corners: bottom-left, bottom-right, top-right, top-left'),
           open(f'{OUT}/baithak.json', 'w'), indent=1)
 
 # pass 1: the room with the screen dark
