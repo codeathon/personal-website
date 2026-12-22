@@ -125,10 +125,11 @@ if PORTRAIT:
 
 # the stage: a low teak takht with a white gaddi and bolsters, against the front wall under the screen
 TY0, TY1 = Y1 - 1.9, Y1 - .05
-box('takht', -1.9, 1.9, TY0, TY1, 0, .34, teak)
-soft_box('gaddi', -1.82, 1.82, TY0 + .06, TY1 - .02, .34, .43, cloth, .05)
-bolster('bolster_back', -1.6, 1.6, TY1 - .2, .55, .13, maroon)
-bolster('bolster_l', -1.75, -1.25, TY0 + .45, .53, .1, maroon); bolster('bolster_r', 1.25, 1.75, TY0 + .45, .53, .1, maroon)
+TH = float(os.environ.get('STAGE_H', .14))     # the takht's height (m); the mattress and bolsters sit on it
+box('takht', -1.9, 1.9, TY0, TY1, 0, TH, teak)
+soft_box('gaddi', -1.82, 1.82, TY0 + .06, TY1 - .02, TH, TH + .09, cloth, .05)
+bolster('bolster_back', -1.6, 1.6, TY1 - .2, TH + .21, .13, maroon)
+bolster('bolster_l', -1.75, -1.25, TY0 + .45, TH + .19, .1, maroon); bolster('bolster_r', 1.25, 1.75, TY0 + .45, TH + .19, .1, maroon)
 # the screen: 16:9, in a dark teak frame on the front wall
 SW = float(os.environ.get('SCREEN_W', 4.0)); SH, SZ = SW * 9 / 16, float(os.environ.get('SCREEN_Z', .74))   # screen width (m) and the height of its bottom edge
 FR = float(os.environ.get('FRAME', .07))      # frame border width (m)

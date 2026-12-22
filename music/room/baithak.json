@@ -19,6 +19,7 @@
    0.29596
   ]
  ],
+ "version": 1797904760,
  "portrait": [
   [
    0.27609,
@@ -41,6 +42,5 @@
    0.56777
   ]
  ],
- "note": "screen corners: bottom-left, bottom-right, top-right, top-left",
- "version": 1797900931
+ "note": "screen corners: bottom-left, bottom-right, top-right, top-left"
 }
