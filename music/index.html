@@ -192,52 +192,58 @@ function setupMixes(names, current, pick) {
   MIXES = names.map((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', i === current);
     b.onclick = () => { pick(i); [...box.children].forEach((x, j) => x.setAttribute('aria-pressed', j === i)); }; box.appendChild(b); return b; });
 }
-if (Hls.isSupported()) {
-  hls = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 30, maxMaxBufferLength: 60, backBufferLength: 30 });   // a modest buffer: switching mixes refetches less
-  hls.loadSource(MEDIA + 'master.m3u8'); hls.attachMedia(video);
-  hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, (_, d) => setupMixes(d.audioTracks.map(t => t.name),
-    hls.audioTrack >= 0 ? hls.audioTrack : Math.max(0, d.audioTracks.findIndex(t => t.default)), switchMix));
+/* Opening the stream, with a given mix, at a given moment. Switching the mix opens it again from where we are: swapping
+   the sound inside a running player leaves some browsers silent until the next seek, while a fresh start always plays.
+   Meanwhile the last frame stays on the screen (as the poster) and `hold` keeps the clock and the notation in place. */
+let hold = null, wantPlay = false;
+function openStream(mix = null, at = 0, play = false) {
+  const level = hls ? hls.currentLevel : -1;
+  hls?.destroy();
+  hls = window.hls = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 30, maxMaxBufferLength: 60, backBufferLength: 30,
+    startPosition: at || -1, startLevel: level >= 0 ? level : undefined, audioPreference: mix ? { name: mix } : undefined });
+  const h = hls;
+  h.on(Hls.Events.AUDIO_TRACKS_UPDATED, (_, d) => { if (!MIXES.length) setupMixes(d.audioTracks.map(t => t.name), Math.max(0, d.audioTracks.findIndex(t => t.default)), switchMix); });
   // recover by itself from the errors a stream can hit, instead of sitting there
-  hls.on(Hls.Events.ERROR, (_, d) => { if (!d.fatal) return;
-    if (d.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError(); else if (d.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad(); });
+  h.on(Hls.Events.ERROR, (_, d) => { if (!d.fatal) return;
+    if (d.type === Hls.ErrorTypes.MEDIA_ERROR) h.recoverMediaError(); else if (d.type === Hls.ErrorTypes.NETWORK_ERROR) h.startLoad(); });
   // keep the buttons honest about which mix is actually playing
-  hls.on(Hls.Events.AUDIO_TRACK_SWITCHED, (_, d) => MIXES.forEach((b, j) => b.setAttribute('aria-pressed', j === d.id)));
-  // once the new mix has audio at the playhead, re-seek on the spot: without it the browser can keep playing the
-  // picture with no sound after a switch (the same thing a manual seek fixes)
-  hls.on(Hls.Events.FRAG_BUFFERED, (_, d) => {
-    if (d.frag.type !== 'audio' || !switching) return;
-    const t = video.currentTime;
-    if (d.frag.start <= t + .5 && d.frag.start + d.frag.duration > t) { switching = false; if (!video.paused) video.currentTime = t; }
-  });
+  h.on(Hls.Events.AUDIO_TRACK_SWITCHED, (_, d) => MIXES.forEach(b => b.setAttribute('aria-pressed', b.textContent === d.name)));
+  h.loadSource(MEDIA + 'master.m3u8'); h.attachMedia(video);
+  if (play) video.play().catch(() => {});             // still inside the visitor's click, so the browser allows it
+}
+function switchMix(i) {
+  const name = MIXES[i].textContent; if (MIXES[i].getAttribute('aria-pressed') === 'true') return;
+  if (hold === null) {
+    wantPlay = !video.paused; hold = video.currentTime;
+    if (video.videoWidth) { const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight;
+      c.getContext('2d').drawImage(video, 0, 0); video.poster = c.toDataURL('image/jpeg', .85); }
+  }
+  openStream(name, hold, wantPlay);
+}
+const release = () => { if (hold !== null && video.readyState >= 2 && Math.abs(video.currentTime - hold) < 1.5) hold = null; };
+for (const ev of ['seeked', 'canplay', 'playing', 'timeupdate']) video.addEventListener(ev, release);
+const clock = () => hold ?? video.currentTime;
+function seekTo(t) {
+  t = Math.max(0, t);
+  if (hold === null) { video.currentTime = t; return; }
+  hold = t; openStream(MIXES.find(b => b.getAttribute('aria-pressed') === 'true')?.textContent, t, wantPlay);   // moved while a mix is opening
+}
+if (Hls.isSupported()) {
+  openStream();
 } else if (video.canPlayType('application/vnd.apple.mpegurl')) {          // iPhone Safari: its own HLS player
   video.src = MEDIA + 'master.m3u8';
   video.addEventListener('loadedmetadata', () => { const at = video.audioTracks; if (!at) return;
     setupMixes([...at].map(t => t.label || 'Mix'), [...at].findIndex(t => t.enabled), i => { [...at].forEach((t, j) => t.enabled = j === i); }); });
 }
-/* Switching the mix: hls.js drops the old mix's buffered audio and fetches the new one from where we are. If the
-   stream doesn't pick up again on its own (it can stall on a slow connection), nudge it, then reset its decoder. */
-let switching = false;
-function switchMix(i) {
-  if (!hls || hls.audioTrack === i) return;
-  switching = true; hls.audioTrack = i;
-  const t0 = video.currentTime; let last = t0, still = 0, nudged = false, reset = false;
-  const watch = setInterval(() => {
-    if (video.paused) { clearInterval(watch); return; }
-    still = video.currentTime === last ? still + .5 : 0; last = video.currentTime;
-    if (still >= 1.5 && !nudged) { nudged = true; video.currentTime = video.currentTime + .05; }
-    else if (still >= 4 && !reset) { reset = true; hls.recoverMediaError(); video.play().catch(() => {}); }
-    if (video.currentTime > t0 + 2 || still >= 6) clearInterval(watch);
-  }, 500);
-}
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const playIcon = $('playicon');
 function syncButtons() { const p = video.paused; playIcon.setAttribute('d', p ? 'M6 4l14 8-14 8z' : 'M6 4h4v16H6zM14 4h4v16h-4z');
   $('play').setAttribute('aria-label', p ? 'Play' : 'Pause'); $('bigplay').classList.toggle('gone', !p); }
-const toggle = () => video.paused ? video.play() : video.pause();
+const toggle = () => { wantPlay = video.paused; video.paused ? video.play().catch(() => {}) : video.pause(); };
 $('play').onclick = toggle; $('bigplay').onclick = toggle; video.onclick = toggle;
 for (const ev of ['play', 'playing', 'pause', 'ended']) video.addEventListener(ev, syncButtons);
 const seek = $('seek'); let seeking = false;
-seek.addEventListener('input', () => { seeking = true; video.currentTime = +seek.value; });
+seek.addEventListener('input', () => { seeking = true; seekTo(+seek.value); });
 seek.addEventListener('change', () => { seeking = false; });
 // full screen keeps the widgets: the whole page goes full screen with its own layout. Where a page can't (iPhone),
 // the video goes full screen on its own, without them.
@@ -256,7 +262,7 @@ document.addEventListener('fullscreenchange', fullChange); document.addEventList
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' && e.target.type === 'checkbox') return;
   if (e.key === ' ' && e.target === document.body) { e.preventDefault(); toggle(); }
   if ((e.key === 'f' || e.key === 'F') && e.target === document.body) $('full').click();
-  if (e.key === 'ArrowLeft' && e.target === document.body) video.currentTime -= 5; if (e.key === 'ArrowRight' && e.target === document.body) video.currentTime += 5; });
+  if (e.key === 'ArrowLeft' && e.target === document.body) seekTo(clock() - 5); if (e.key === 'ArrowRight' && e.target === document.body) seekTo(clock() + 5); });
 
 /* ---------- what to show ---------- */
 const show = { notation: true, spec: true, meend: true, now: false };
@@ -390,7 +396,7 @@ function drawNow(t, c) {
 }
 let lastTint = 0;
 function frame(now) {
-  const t = (window.__t ?? video.currentTime) || 0;               // __t: a fixed time, for testing the drawings
+  const t = (window.__t ?? clock()) || 0;               // __t: a fixed time, for testing the drawings
   if (!seeking) seek.value = t;
   $('time').textContent = `${fmt(t)} / ${fmt(video.duration || A?.duration || 0)}`;
   if (A) {
