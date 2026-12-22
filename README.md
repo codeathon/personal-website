@@ -15,6 +15,7 @@ No build step. The gallery loads three.js and its addons from `vendor/`.
 
 - `index.html`: the home page, a courtyard with a doorway into each part of the site. `home/` holds the picture in two shapes (`courtyard-wide.jpg`, and `courtyard-tall.jpg` for phones), each with a `.json` saying where its doors and flames are. To open a new doorway, give its page a `url` in `PLACES`
 - `nav.js`: the bar on every page; add pages to `PAGES`
+- `favicon.ico`, `icons/`, `site.webmanifest`: the alpaca, used for the tab, phone home screens and link previews
 - `gallery/`, `music/`: see below
 - `photos/`: **not in git.** Each photo at full size (`NN-large.jpg`) and 1600 px (`NN-1600.jpg`). On the server they live in `/var/www/media/photos/` and nginx serves them at `/photos/`. Locally, keep them in `photos/` next to `index.html` (ignored by git).
 - `models/bench/`, `textures/wall/`: sources for baking gallery room 1 (the pages don't load them)
