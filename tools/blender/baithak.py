@@ -1,11 +1,15 @@
 # The baithak for /music: a warm, intimate music room seen from a seat on the floor. Rendered once in Cycles from a
 # fixed seat: base.jpg (the room, screen dark) and spill.jpg (only the light the screen throws into the room). The page
 # puts the video on the screen and tints spill.jpg by the video's colour, so the room glows with the performance.
+# First:  python tanpura_inlay.py; python rug.py; python rug.py stage     (they draw the inlay and the two rugs)
 # Run:  python baithak.py OUTDIR [WIDTH] [SAMPLES]
-import bpy, bmesh, math, sys, os, json, time
+import bpy, bmesh, math, sys, os, json, time, random
+import numpy as np
 from mathutils import Vector, Matrix
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from room_defs import L, mat, wall_material, floor_material
+import tanpura
+TEX = os.environ.get('TEX', '/tmp/baithak-textures')
 
 OUT = sys.argv[1]; WIDTH = int(sys.argv[2]) if len(sys.argv) > 2 else 1920; SAMPLES = int(sys.argv[3]) if len(sys.argv) > 3 else 256
 os.makedirs(OUT, exist_ok=True)
@@ -23,11 +27,6 @@ def soft_box(name, x0, x1, y0, y1, z0, z1, m, r=.04):
     ob.modifiers.new('ss', 'SUBSURF').levels = 1
     for p in ob.data.polygons: p.use_smooth = True
     return ob
-def bolster(name, x0, x1, y, z, r, m):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=r, depth=x1 - x0, location=((x0 + x1)/2, y, z), rotation=(0, math.radians(90), 0))
-    ob = bpy.context.object; ob.name = name; ob.data.materials.append(m)
-    bv = ob.modifiers.new('bevel', 'BEVEL'); bv.width = r * .45; bv.segments = 6
-    bpy.ops.object.shade_smooth(); return ob
 
 # ---------- materials ----------
 wallm = wall_material(os.environ.get('WALL', 'adobe'), '#A47C5B')                 # warm ochre mud plaster, hand-packed like an old haveli
@@ -38,30 +37,34 @@ def plain(name, hexc, rough=.8, metal=0, sheen=0):
     if sheen: p.inputs['Sheen Weight'].default_value = sheen
     return m
 teak = plain('teak', '#2A170D', .55); brass = plain('brass', '#B8893A', .3, 1)
-cloth = plain('white cloth', '#EEE8DC', .9, sheen=.4); maroon = plain('maroon cloth', '#5E1219', .85, sheen=.5)
+cloth = plain('white cloth', '#EEE8DC', .9, sheen=.4)
 ceilm = plain('ceiling', '#3A2518', .8)
-# the rug: madder-red field with an indigo border and a faint lattice
-def rug_material():
-    m, n, l, p = mat('rug'); tc = n.new('ShaderNodeTexCoord'); uv = tc.outputs['UV']
-    sep = n.new('ShaderNodeSeparateXYZ'); l.new(uv, sep.inputs['Vector'])
-    def edge(axis, w):     # 1 inside the border band along one axis
-        a = n.new('ShaderNodeMath'); a.operation = 'PINGPONG'; a.inputs[1].default_value = .5; l.new(sep.outputs[axis], a.inputs[0])
-        b = n.new('ShaderNodeMath'); b.operation = 'LESS_THAN'; b.inputs[1].default_value = w; l.new(a.outputs[0], b.inputs[0]); return b
-    bx, by = edge('X', .07), edge('Y', .09)
-    border = n.new('ShaderNodeMath'); border.operation = 'MAXIMUM'; l.new(bx.outputs[0], border.inputs[0]); l.new(by.outputs[0], border.inputs[1])
-    mp = n.new('ShaderNodeMapping'); mp.inputs['Rotation'].default_value = (0, 0, math.radians(45)); mp.inputs['Scale'].default_value = (30, 30, 1)
-    l.new(uv, mp.inputs['Vector'])
-    chk = n.new('ShaderNodeTexChecker'); chk.inputs['Scale'].default_value = 1
-    chk.inputs['Color1'].default_value = L('#7A1E1C'); chk.inputs['Color2'].default_value = L('#701A19'); l.new(mp.outputs['Vector'], chk.inputs['Vector'])
-    mix = n.new('ShaderNodeMixRGB'); l.new(border.outputs[0], mix.inputs['Fac']); l.new(chk.outputs['Color'], mix.inputs['Color1'])
-    mix.inputs['Color2'].default_value = L('#1F2A4E')
-    nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 400; l.new(tc.outputs['Object'], nz.inputs['Vector'])
-    pile = n.new('ShaderNodeMixRGB'); pile.blend_type = 'MULTIPLY'; pile.inputs['Fac'].default_value = .25
-    l.new(mix.outputs['Color'], pile.inputs['Color1']); l.new(nz.outputs['Color'], pile.inputs['Color2']); l.new(pile.outputs['Color'], p.inputs['Base Color'])
-    p.inputs['Roughness'].default_value = .95; p.inputs['Sheen Weight'].default_value = .6
-    bp = n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .25; l.new(nz.outputs['Fac'], bp.inputs['Height']); l.new(bp.outputs['Normal'], p.inputs['Normal'])
-    return m
-rugm = rug_material()
+def carpet(img, w, d, yc, z0, thick, ripple, value):     # a rug from rug.py: pile, thickness, a faint ripple, and a fringe at both ends
+    N = 90; random.seed(4)
+    zz = lambda x, y: z0 + .001 + thick + ripple * math.sin(x * 3.1 + 1.3 * math.sin(y * 1.7)) * math.cos(y * 2.3 + .6)
+    v = [(x, y + yc, zz(x, y)) for y in np.linspace(-d/2, d/2, N) for x in np.linspace(-w/2, w/2, N)]
+    f = [(j*N + i, j*N + i + 1, (j+1)*N + i + 1, (j+1)*N + i) for j in range(N - 1) for i in range(N - 1)]
+    me = bpy.data.meshes.new('carpet'); me.from_pydata(v, [], f); uv = me.uv_layers.new()
+    for lp in me.loops: x, y, _ = v[lp.vertex_index]; uv.data[lp.index].uv = (x / w + .5, (y - yc) / d + .5)
+    for p in me.polygons: p.use_smooth = True
+    ob = bpy.data.objects.new('carpet', me); scn.collection.objects.link(ob); s = ob.modifiers.new('s', 'SOLIDIFY'); s.thickness = thick; s.offset = -1
+    m, n, l, p = mat('carpet wool'); t = n.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(TEX, img)); t.extension = 'EXTEND'
+    hs = n.new('ShaderNodeHueSaturation'); hs.inputs['Value'].default_value = value; hs.inputs['Saturation'].default_value = .86; hs.inputs['Hue'].default_value = .492
+    l.new(t.outputs[0], hs.inputs['Color']); l.new(hs.outputs[0], p.inputs['Base Color'])
+    p.inputs['Roughness'].default_value = .93; p.inputs['Specular IOR Level'].default_value = .2; p.inputs['Sheen Weight'].default_value = .12; p.inputs['Sheen Roughness'].default_value = .45
+    tc = n.new('ShaderNodeTexCoord'); wv = n.new('ShaderNodeTexWave'); wv.wave_type = 'BANDS'; wv.bands_direction = 'Y'; wv.inputs['Scale'].default_value = 95; wv.inputs['Distortion'].default_value = .6
+    nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 260; l.new(tc.outputs['Object'], wv.inputs['Vector']); l.new(tc.outputs['Object'], nz.inputs['Vector'])
+    ad = n.new('ShaderNodeMath'); ad.operation = 'MULTIPLY_ADD'; ad.inputs[1].default_value = .35; l.new(wv.outputs['Fac'], ad.inputs[0]); l.new(nz.outputs['Fac'], ad.inputs[2])
+    bp = n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .45; bp.inputs['Distance'].default_value = .0025; l.new(ad.outputs[0], bp.inputs['Height']); l.new(bp.outputs[0], p.inputs['Normal'])
+    me.materials.append(m)
+    cu = bpy.data.curves.new('fringe', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .0021; cu.bevel_resolution = 1
+    for e in (-1, 1):
+        x = -w/2 + .006
+        while x < w/2:
+            a, q = random.gauss(0, .22), random.uniform(.055, .085); sp = cu.splines.new('POLY'); sp.points.add(4)
+            for k, pt in enumerate(sp.points): g = k / 4; pt.co = (x + math.sin(a) * q * g + random.gauss(0, .0012), yc + e * (d/2 + q * g * math.cos(a) - .002), z0 + .0075 * (1 - g) ** 1.5 + .0026, 1)
+            x += random.uniform(.0062, .0095)
+    cu.materials.append(plain('fringe', '#CDBE9C', .9)); fo = bpy.data.objects.new('fringe', cu); scn.collection.objects.link(fo)
 screenm, n, l, _ = mat('screen'); em = n.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (.02, .02, .02, 1); em.inputs['Strength'].default_value = 1
 l.new(em.outputs['Emission'], n['Material Output'].inputs['Surface'])
 
@@ -123,29 +126,23 @@ if PORTRAIT:
     bpy.ops.object.light_add(type='POINT', location=(dx, dy - .04, PZ0 + .11)); pl = bpy.context.object
     pl.data.energy = 12; pl.data.color = (1, .62, .3); pl.data.shadow_soft_size = .02; pl['room'] = True
 
-# the stage: a low teak takht with a white gaddi and bolsters, against the front wall under the screen
+# the stage: a low teak takht with a white gaddi and an ivory rug, against the front wall under the screen
 TY0, TY1 = Y1 - 1.9, Y1 - .05
-TH = float(os.environ.get('STAGE_H', .14))     # the takht's height (m); the mattress and bolsters sit on it
+TH = float(os.environ.get('STAGE_H', .14))     # the takht's height (m); the mattress and the rug lie on it
 box('takht', -1.9, 1.9, TY0, TY1, 0, TH, teak)
 soft_box('gaddi', -1.82, 1.82, TY0 + .06, TY1 - .02, TH, TH + .09, cloth, .05)
-bolster('bolster_back', -1.6, 1.6, TY1 - .2, TH + .21, .13, maroon)
-bolster('bolster_l', -1.75, -1.25, TY0 + .45, TH + .19, .1, maroon); bolster('bolster_r', 1.25, 1.75, TY0 + .45, TH + .19, .1, maroon)
+carpet('rug-stage.png', 3.2, 1.472, (TY0 + TY1) / 2 + .02, TH + .088, .007, .0012, 1.0)
 # the screen: 16:9, in a dark teak frame on the front wall
 SW = float(os.environ.get('SCREEN_W', 4.0)); SH, SZ = SW * 9 / 16, float(os.environ.get('SCREEN_Z', .74))   # screen width (m) and the height of its bottom edge
 FR = float(os.environ.get('FRAME', .07))      # frame border width (m)
 framem = teak if FR >= .1 else plain('sheesham', '#5A3820', .5)   # a thin frame in a mid-brown wood, so it doesn't merge with the dark beams
 box('frame', -SW/2 - FR, SW/2 + FR, Y1 - .06, Y1, SZ - FR, SZ + SH + FR, framem)
 scr = box('screen', -SW/2, SW/2, Y1 - .07, Y1 - .06, SZ, SZ + SH, screenm)
-# audience: the rug, and white floor mattresses along the sides
-rug = bpy.data.meshes.new('rug'); rug.from_pydata([(-2.6, -2.9, .012), (2.6, -2.9, .012), (2.6, TY0 - .25, .012), (-2.6, TY0 - .25, .012)], [], [(0, 1, 2, 3)])
-uvl = rug.uv_layers.new()
-for i, c in enumerate([(0, 0), (1, 0), (1, 1), (0, 1)]): uvl.data[i].uv = c
-ob = bpy.data.objects.new('rug', rug); scn.collection.objects.link(ob); ob.data.materials.append(rugm)
-for sx in (-1, 1):
-    soft_box('mattress', sx * 2.75 - .4, sx * 2.75 + .4, -2.7, 1.1, .012, .1, cloth, .03)
-    bolster('bolster_side', sx * 3.25 - .05, sx * 3.25 + .05, 0, .2, .1, maroon).scale = (1, 1, 1)
-for k, x in enumerate((-.9, .9)):                                 # two floor cushions in front of us
-    soft_box('cushion', x - .32, x + .32, -1.3, -.75, .012, .13, maroon, .05)
+# audience: the rug
+carpet('rug.png', 4.6, 4.4, TY0 - .22 - 2.2, 0, .0115, .0011, .52)
+# the tanpura, on a small teak platform to the right of the screen, with its own soft light
+TX, TY = 2.56, 2.2
+tanpura.add(scn, (TX, TY, 0), yaw=math.radians(-20), lean=2, scale=1.12)
 # a brass hanging lamp over the middle of the room
 bpy.ops.mesh.primitive_uv_sphere_add(radius=.16, location=(0, -.4, 2.55)); lamp = bpy.context.object; lamp.scale.z = .7; lamp.data.materials.append(brass)
 box('chain', -.005, .005, -.405, -.395, 2.65, H - .2, brass)
@@ -162,6 +159,8 @@ light('POINT', (0, -.4, 2.35), 90, (1, .78, .55), .12)                       # t
 light('AREA', (0, -.2, H - .25), 220, (1, .86, .7), 4.0)                    # warm bounce from the ceiling
 light('SPOT', (0, Y1 - 2.6, H - .3), 160, (1, .8, .6), .1, (math.radians(-35), 0, 0))   # soft light on the takht
 for o in [ob for ob in scn.objects if ob.type == 'LIGHT' and ob.data.type == 'SPOT']: o.data.spot_size = math.radians(60); o.data.spot_blend = .8
+tl = light('SPOT', (TX - 1.0, TY - 1.7, H - .35), 150, (1, .80, .58), .12); tl.data.spot_size = math.radians(44); tl.data.spot_blend = 1
+tl.rotation_euler = (Vector((TX, TY, .75)) - tl.location).to_track_quat('-Z', 'Y').to_euler()
 # the screen's own light into the room (used only for the spill pass)
 sl = light('AREA', (0, Y1 - .09, SZ + SH / 2), 260, (1, 1, 1), 1, (math.radians(-90), 0, 0), room=False)   # facing into the room
 sl.data.shape = 'RECTANGLE'; sl.data.size = SW; sl.data.size_y = SH
@@ -188,6 +187,8 @@ if PORTRAIT:
 json.dump(dict(width=WIDTH, height=WIDTH * 9 // 16, screen=px, version=int(time.time()), **extra, note='screen corners: bottom-left, bottom-right, top-right, top-left'),
           open(f'{OUT}/baithak.json', 'w'), indent=1)
 
+if os.environ.get('BORDER'):        # a quick look at part of the picture: x0,x1,y0,y1 from the bottom left, 0..1
+    r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, os.environ['BORDER'].split(','))
 # pass 1: the room with the screen dark
 scn.view_settings.exposure = .3
 for o in scn.objects:
