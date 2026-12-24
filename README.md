@@ -87,7 +87,7 @@ drawn from the video's own clock so they stay in step: the pitch of the voice ag
 sargam), meends marked as they happen, the last phrase written out in sargam,
 and a spectrum ribbon of the voice. The audio mix can be switched while it plays.
 
-- `music/index.html`: the page; `music/room/`: the room (base.jpg, spill.jpg for the screen's light, baithak.json for the screen's corners), made by `tools/blender/baithak.py`
+- `music/index.html`: the page; `music/room/`: the room (base.jpg, spill.jpg for the screen's light, baithak.json for the screen's corners), made by `tools/blender/baithak.py`. The tanpura beside the screen (`tools/blender/tanpura.py`) is modelled on Rohit's own, traced from a photo of it, and the two rugs are drawn by `tools/blender/rug.py`
 - the video, audio and analysis are not in git: they live on the server in `/var/www/media/music/yaman-dhrupad/`
   (`master.m3u8`, `v1080/ v720/ v480/` video, one folder per audio mix, `analysis/`), served at `/media/`
 - `tools/music/`: `align.py` (how far each mix is offset from the video), `grade.py` (the colour grade, as `grade.cube`),
