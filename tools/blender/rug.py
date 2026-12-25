@@ -1,10 +1,10 @@
-# The baithak's two rugs, Mughal-style carpets drawn one pixel to a knot, with the far end up. Metres, origin in the middle.
+# The music room's rugs, Mughal-style carpets drawn one pixel to a knot, with the far end up. Metres, origin in the middle.
 # Run:  python rug.py  and  python rug.py stage     (needs cairocffi, numpy and opencv; writes to TEX, default /tmp/baithak-textures)
 import cairocffi as cairo, numpy as np, cv2, math
 import sys, os
 TEX=os.environ.get('TEX','/tmp/baithak-textures'); os.makedirs(TEX,exist_ok=True)
 STAGE=len(sys.argv)>1 and sys.argv[1]=='stage'      # python rug.py stage: the smaller one for the stage, 3.0 x 1.38 m, the same flowers on ivory
-W,L,K,NX,NY,NAME=(5.4,2.484,.00396,6,2,'rug-stage.png') if STAGE else (4.6,4.4,.0022,6,4,'rug.png'); w,h=round(W/K),round(L/K)
+W,L,K,NX,NY,NAME=(5.4,2.484,.00396,6,2,'rug-stage.png') if STAGE else (6.6,5.9,.0026,8,6,'rug.png'); w,h=round(W/K),round(L/K)
 C=dict(madder='#7A1A1B',deep='#5A1016',indigo='#18213F',night='#0F152B',ivory='#E2D1AC',gold='#C08C42',olive='#5E6339',rose='#B9584C',sky='#7590A0',dark='#1B0F10',camel='#A87A4A',border='#18213F')
 if STAGE: C.update(madder='#EFE8D8',border='#E8DDC6',ivory='#8A2A28',deep='#7A2422',rose='#C4695A',camel='#B99463',olive='#77794A',dark='#45302A',indigo='#2A3A63')      # an ivory ground, with madder and blue flowers
 s=cairo.ImageSurface(cairo.FORMAT_ARGB32,w,h); c=cairo.Context(s); c.set_antialias(cairo.ANTIALIAS_NONE); c.translate(w/2,h/2); c.scale(1/K,-1/K); c.set_line_join(cairo.LINE_JOIN_ROUND); c.set_line_cap(cairo.LINE_CAP_ROUND)

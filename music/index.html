@@ -8,15 +8,23 @@
 <style>
 :root{--ink:#f3e7d3;--dim:rgb(243 231 211/.62);--gold:#f0c06a;--ver:#ff7a59;--glass:rgb(22 13 8/.58);--line:rgb(243 231 211/.14)}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#120b07;color:var(--ink);font:15px/1.4 "Avenir Next","Helvetica Neue",Helvetica,Arial,sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;background:#050406;color:var(--ink);font:15px/1.4 "Avenir Next","Helvetica Neue",Helvetica,Arial,sans-serif;overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 /* the room, the video on its screen, and the screen's glow in the room */
 #room{position:fixed;inset:0;overflow:hidden}
 #room img,#spill{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
 #spill{mix-blend-mode:screen}
+/* the hall lights go down when the music starts, and come back up when it stops */
+#room{background:#000}
+#base{transition:opacity 1.6s ease-in-out}
+body.playing #base{opacity:.5;transition-duration:3s}
+/* arriving: the view comes down from above into the seat (arrive.js), and the controls wait until it is there */
+#arrive{position:absolute;inset:0;width:100%;height:100%;transition:opacity .6s}
+#skip{position:fixed;right:20px;bottom:22px;z-index:3;border:1px solid var(--line);border-radius:18px;background:var(--glass);padding:7px 16px;font-size:14px}
+body.arriving .panel,body.arriving #bigplay{opacity:0;pointer-events:none}
+#bigplay,.panel{transition:opacity .6s}
 #video{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:#000;object-fit:contain}
-#plaque{position:absolute;transform:translate(-50%,0);font:italic 400 13px/1.2 "Iowan Old Style",Palatino,Georgia,serif;color:rgb(255 236 210/.72);white-space:nowrap;text-shadow:0 1px 3px rgb(0 0 0/.8);pointer-events:none;display:none}
 #bigplay{position:absolute;width:96px;height:96px;border-radius:50%;border:0;background:rgb(255 248 236/.9);color:#2a1a10;display:grid;place-items:center;box-shadow:0 6px 30px rgb(0 0 0/.5);transform:translate(-50%,-50%);transition:opacity .3s}
 #bigplay svg{width:40px;height:40px;margin-left:6px}
 #bigplay.gone{opacity:0;pointer-events:none}
@@ -42,14 +50,14 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #show{right:20px;bottom:86px;padding:10px 12px;width:200px}
 #show label{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:14px;cursor:pointer}
 #show input{accent-color:var(--gold)}
-#loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--dim);background:#120b07;transition:opacity .8s;z-index:5}
+#loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--dim);background:#050406;transition:opacity .8s;z-index:5}
 /* full screen: the video fills the space above the notation, the notation runs the width of the screen above the bar */
 body.full{background:#000}
 body.full #sitebar{display:none}
 #mark{right:22px;bottom:2px;font-size:12px}   /* under the controls */
 body.full #mark{bottom:1px;font-size:11px}
 body.full #room{background:#000}
-body.full #room img,body.full #spill,body.full #plaque{display:none!important}
+body.full #room img,body.full #spill{display:none!important}
 body.full #video{transform:none!important;width:100vw;height:var(--vh,70vh);object-fit:cover;object-position:50% 45%}   /* fill the width; trims a little off the top and bottom */
 body.full #bigplay{left:50%!important;top:calc(var(--vh,70vh)/2)!important}
 body.full #notation{left:12px!important;right:12px;width:auto!important;transform:none;bottom:82px;background:rgb(10 6 4/.72)}
@@ -62,7 +70,7 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
   html,body{overflow:auto;height:auto}
   body{display:flex;flex-direction:column;padding-bottom:16px}
   #room{position:relative;inset:auto;width:100%;aspect-ratio:16/9;order:1}
-  #room img,#spill,#plaque{display:none!important}
+  #room img,#spill{display:none!important}
   #video{position:relative;width:100%;height:100%;transform:none!important}
   #bigplay{left:50%!important;top:50%!important}
   .panel{position:relative;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;width:auto!important;margin:8px 10px 0}
@@ -81,7 +89,7 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Rohit Ainapure"><meta property="og:url" content="https://rohitainapure.com/music/">
-<meta property="og:title" content="Raag Yaman · Dhrupad · Rohit Ainapure"><meta property="og:description" content="A dhrupad performance in a baithak, with the sargam written out as it is sung">
+<meta property="og:title" content="Raag Yaman · Dhrupad · Rohit Ainapure"><meta property="og:description" content="A dhrupad performance in a small concert hall, with the sargam written out as it is sung">
 <meta property="og:image" content="https://rohitainapure.com/icons/alpaca-512.png"><meta property="og:image:width" content="512"><meta property="og:image:height" content="512"><meta property="og:image:alt" content="An alpaca looking at you">
 <meta name="twitter:card" content="summary">
 <script src="/nav.js?v=2" defer></script>
@@ -91,7 +99,6 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
   <img id="base" alt="">
   <canvas id="spill"></canvas>
   <video id="video" playsinline preload="metadata" aria-label="Raag Yaman, dhrupad, performed by Rohit Ainapure"></video>
-  <div id="plaque">Pt. Vasantrao Fulambrikar</div>
   <button id="bigplay" type="button" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="currentColor"/></svg></button>
 </div>
 <h1 class="sr">Raag Yaman, dhrupad, sung by Rohit Ainapure</h1>
@@ -116,19 +123,20 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
 <div id="loading">Lighting the lamps…</div>
 
 <script type="module">
+import { arrive } from './arrive.js?v=1';
 import Hls from '../vendor/hls.min.js';   // .js, not .mjs: nginx serves .mjs as a download, and browsers then refuse the module
 
 /* The performance streams from the server as HLS: three video sizes and three audio mixes of the same length.
    Everything shown around it (pitch, notes, meends, spectrum) was worked out once from the vocal mix
    (tools/music/analyse.py) and is drawn from the video's own clock, so it stays in step whatever the mix or seek. */
 const MEDIA = '/media/music/yaman-dhrupad/';
-const ROOM = './room/';                              // base.jpg, spill.jpg, baithak.json (rendered in Blender)
+const ROOM = './room/';                              // the hall, rendered in Blender (tools/blender/hall.py)
 const $ = id => document.getElementById(id);
 const video = $('video');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- the room and its screen ---------- */
-let roomInfo = null, spillImg = new Image();
+let roomInfo = null, place = null, spillImg = new Image();
 const base = $('base'), spill = $('spill'), sctx = spill.getContext('2d');
 // a projective transform taking the video element's rectangle onto the four screen corners in the picture
 function homography(w, h, pts) {
@@ -154,11 +162,10 @@ function layout() {
     ox = Math.min(0, Math.max(innerWidth - W * s, innerWidth / 2 - sc[0] * W * s));
     oy = Math.min(0, Math.max(innerHeight - H * s, innerHeight * .4 - sc[1] * H * s));
   }
+  place = { W, H, s, ox, oy };
   for (const el of [base, spill]) { el.style.width = W + 'px'; el.style.height = H + 'px'; el.style.transform = `translate(${ox}px,${oy}px) scale(${s})`; }
   const [bl, br, tr, tl] = roomInfo.screen.map(([u, v]) => [ox + u * W * s, oy + v * H * s]);
-  video.style.transform = homography(1920, 1080, [tl, tr, br, bl]);
-  const pq = $('plaque');               // the name under the portrait in the recess, on the sill's front edge
-  if (roomInfo.portrait) { const [u, v] = roomInfo.portrait[4]; pq.style.left = ox + u * W * s + 'px'; pq.style.top = oy + v * H * s + 6 + 'px'; pq.style.display = 'block'; }
+  if (!document.body.classList.contains('arriving')) video.style.transform = homography(1920, 1080, [tl, tr, br, bl]);
   const bp = $('bigplay'); bp.style.left = (tl[0] + br[0]) / 2 + 'px'; bp.style.top = (tl[1] + br[1]) / 2 + 'px';
   // the notation panel is a little wider than the screen, centred under it
   const n = $('notation'); n.style.width = Math.min(innerWidth - 40, Math.max(380, (br[0] - bl[0]) * 1.18)) + 'px';   // a little wider than the screen
@@ -177,7 +184,7 @@ function tint() {
   }
   glow = glow.map((g, i) => g + (c[i] - g) * .25);
   sctx.globalCompositeOperation = 'copy'; sctx.drawImage(spillImg, 0, 0, spill.width, spill.height);
-  sctx.globalCompositeOperation = 'multiply'; const k = .75;
+  sctx.globalCompositeOperation = 'multiply'; const k = .5;
   sctx.fillStyle = `rgb(${glow.map(v => Math.min(255, v * 255 * k)).join(',')})`; sctx.fillRect(0, 0, spill.width, spill.height);
 }
 
@@ -234,7 +241,8 @@ if (Hls.isSupported()) {
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const playIcon = $('playicon');
 function syncButtons() { const p = video.paused; playIcon.setAttribute('d', p ? 'M6 4l14 8-14 8z' : 'M6 4h4v16H6zM14 4h4v16h-4z');
-  $('play').setAttribute('aria-label', p ? 'Play' : 'Pause'); $('bigplay').classList.toggle('gone', !p); }
+  $('play').setAttribute('aria-label', p ? 'Play' : 'Pause'); $('bigplay').classList.toggle('gone', !p);
+  document.body.classList.toggle('playing', !p || (hold !== null && wantPlay)); }      // still playing while another mix opens
 const toggle = () => { wantPlay = video.paused; video.paused ? video.play().catch(() => {}) : video.pause(); };
 $('play').onclick = toggle; $('bigplay').onclick = toggle; video.onclick = toggle;
 for (const ev of ['play', 'playing', 'pause', 'ended']) video.addEventListener(ev, syncButtons);
@@ -385,12 +393,31 @@ function frame(now) {
 }
 
 /* ---------- start ---------- */
-fetch(ROOM + 'baithak.json', { cache: 'no-cache' }).then(r => r.json()).then(info => {
-  roomInfo = info; spill.width = info.width / 2; spill.height = info.height / 2;
-  base.onload = () => { layout(); const l = $('loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 900); window.READY = true; };
-  const ver = '?v=' + (info.version || 0);      // changes with every render, so browsers don't keep an old room
-  base.src = ROOM + 'base.jpg' + ver; spillImg.src = ROOM + 'spill.jpg' + ver;
-}).catch(() => { $('loading').remove(); window.READY = true; });
+const ready = () => { const l = $('loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 900); window.READY = true; };
+const loaded = img => new Promise((ok, no) => { img.onload = ok; img.onerror = no; });
+async function open() {
+  const info = await fetch(ROOM + 'room.json', { cache: 'no-cache' }).then(r => r.json());
+  const src = n => ROOM + n + '?v=' + (info.version || 0);      // changes with every render, so browsers don't keep an old room
+  const pic = loaded(base); base.src = src('base.jpg'); spillImg.src = src('spill.jpg');
+  roomInfo = info; spill.width = info.width / 2; spill.height = info.height / 2; layout();
+  // come down into the seat, unless there is no room on this screen or the visitor prefers less motion
+  let way = null;
+  if (place && !reduce && !document.body.classList.contains('full')) {
+    const c = document.createElement('canvas'); c.id = 'arrive'; spill.after(c); document.body.classList.add('arriving');
+    way = await arrive({ canvas: c, video, room: info.room, src, place: () => place }).catch(e => { console.warn('arrive', e); return null; });
+    if (!way) { c.remove(); document.body.classList.remove('arriving'); layout(); }
+  }
+  await pic; ready(); if (!way) return;
+  const b = document.createElement('button'); b.id = 'skip'; b.type = 'button'; b.textContent = 'Skip'; document.body.append(b);
+  const skip = () => way.skip(), key = e => { if (['Escape', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); skip(); } };
+  b.onclick = skip; $('room').addEventListener('click', skip, true); addEventListener('keydown', key, true); video.addEventListener('play', skip); addEventListener('resize', small);
+  function small() { if (innerWidth <= 820 || innerWidth <= innerHeight) skip(); }
+  window.WAY = way; await way.run();
+  b.remove(); $('room').removeEventListener('click', skip, true); removeEventListener('keydown', key, true); video.removeEventListener('play', skip); removeEventListener('resize', small);
+  document.body.classList.remove('arriving'); layout();
+  $('arrive').style.opacity = 0; setTimeout(() => way.free(), 700);        // the same view underneath, finished
+}
+open().catch(e => { console.warn('room', e); document.body.classList.remove('arriving'); $('loading')?.remove(); window.READY = true; });
 loadAnalysis().catch(e => console.warn('analysis', e));
 syncButtons(); requestAnimationFrame(frame);
 window.video = video; window.hls = hls;
