@@ -64,19 +64,24 @@ body.arriving .panel,body.arriving #bigplay{opacity:0;pointer-events:none}
 .named #alcove img{opacity:1}
 .named #alcove .wall{filter:brightness(.55)}
 .named.playing #alcove .cut{filter:brightness(.75)}
-.near #alcove .wall{filter:brightness(.46)!important}
+.near #alcove .wall{filter:brightness(.62)!important}
 .near #alcove .cut{filter:brightness(1.35)!important}
-.words{position:absolute;left:0;top:0;width:1080px;height:1790px;transform-origin:0 0;color:#d9c4a3;text-align:center;font-family:"Iowan Old Style",Palatino,Georgia,serif}
+/* the words: at rest only the name, cut faintly into the plaster (its upper edge in shadow, its lower edge catching the light); white
+   when pointed at; and up close white in the cut */
+.words{position:absolute;left:0;top:0;width:1080px;height:1790px;transform-origin:0 0;color:#beb19a;text-align:center;font-family:"Iowan Old Style",Palatino,Georgia,serif}
 .words>div{position:absolute}
-.name{bottom:1566px;white-space:nowrap;transform-origin:50% 100%;transform:translateX(-50%) scale(1.2);opacity:0;transition:opacity .5s,transform 1.4s cubic-bezier(.62,.02,.2,1)}
-.named .name{opacity:1}
+.name{bottom:1566px;white-space:nowrap;transform-origin:50% 100%;transform:translateX(-50%) scale(1.2);transition:transform 1.4s cubic-bezier(.62,.02,.2,1),opacity 1.5s .4s;color:rgb(120 62 24/.34);--up:rgb(50 20 4/.36);--low:rgb(255 214 160/.42)}
+body.arriving .name{opacity:0}
+.named .name{color:#cfc2ab;--up:rgb(20 7 0/0);--low:rgb(255 214 160/0)}
+.near .name{--up:rgb(16 5 0/.9);--low:rgb(255 206 146/.3)}
+.name>*{text-shadow:0 -3px 2px var(--up),0 3px 2px var(--low);transition:color .6s,text-shadow .6s,opacity .5s}
 .near .name{transform:translate(-50%,58px) scale(1)}
-.name h2{margin:0;font:inherit;font-size:122px;line-height:122px;color:#e2cdab}
-.name .hi{font:80px/98px "Kohinoor Devanagari","Devanagari Sangam MN","Nirmala UI","Noto Sans Devanagari",serif;color:#d3a659}
-.name .say{font:46px/58px "Avenir Next","Helvetica Neue",Helvetica,Arial,sans-serif;color:#c4b092}
-.name .more{color:#d3a659;transition:opacity .4s}
+.name h2{margin:0;font:inherit;font-size:122px;line-height:122px}
+.name .hi{font:80px/98px "Kohinoor Devanagari","Devanagari Sangam MN","Nirmala UI","Noto Sans Devanagari",serif}
+.name .say{font:46px/58px "Avenir Next","Helvetica Neue",Helvetica,Arial,sans-serif;opacity:0}
+.named .name .say{opacity:.9}
 .near .name .more{opacity:0}
-.words .col{font-size:42px;line-height:62px;opacity:0;transition:opacity .4s}
+.words .col{font-size:42px;line-height:62px;text-shadow:0 -2px 1.4px rgb(16 5 0/.9),0 2px 1.4px rgb(255 206 146/.28);opacity:0;transition:opacity .4s}
 .words .col p{margin:0 0 62px}
 .words .col p:last-child{margin:0}
 .near .words .col{opacity:1;transition:opacity .9s .75s}
@@ -88,7 +93,7 @@ body.arriving .panel,body.arriving #bigplay{opacity:0;pointer-events:none}
 .near #back{opacity:1;visibility:visible;transition:opacity .5s .9s,visibility 0s}
 #tanpura{position:fixed;border:0;padding:0;background:none;font-size:0;border-radius:40% 40% 6px 6px/22% 22% 6px 6px}
 #tanpuranote,body.full #tanpura,body.full #alcove,body.arriving #tanpura,body.near #tanpura{display:none}
-@media (prefers-reduced-motion:reduce){#zoom,.name,#dark,.near .words .col,.near .words .col+.col,.near #back{transition:none}}
+@media (prefers-reduced-motion:reduce){#zoom,.name,.name>*,#dark,.near .words .col,.near .words .col+.col,.near #back{transition:none}}
 #loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--dim);background:#050406;transition:opacity .8s;z-index:5}
 /* full screen: the video fills the space above the notation, the notation runs the width of the screen above the bar */
 body.full{background:#000}
