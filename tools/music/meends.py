@@ -1,12 +1,12 @@
-# Find the meends: the slow, unbroken glides from one note to another. Works on the pitch that analyse.py wrote, so it runs in a
+# Find the meends: the unbroken glides from one note to another, long and short. Works on the pitch that analyse.py wrote, so it runs in a
 # second and its result, music/meends.json, travels with the page (the rest of the analysis is with the recording).
 # A meend here: the voice rests on a note, moves one way without a break for at least MIN_T seconds, and comes to rest on another
-# note at least MIN_SPAN cents away. Passing slowly through a note in between does not end it. Quick slides, the scoop into a
-# phrase and the shake of a gamak are left out.
+# note at least MIN_SPAN cents away. Passing slowly through a note in between does not end it. The leaps between
+# notes and the scoop into a phrase are left out. MIN_SPAN is under a semitone, so that Ma# - Pa and Ni - Sa count.
 # Run:  python meends.py ANALYSIS_DIR OUT.json
 import sys, json, numpy as np
 D, OUT = sys.argv[1], sys.argv[2]; A = json.load(open(f'{D}/analysis.json')); F = A['fps']; SW = A['swaras']['cents']
-MIN_T, MIN_SPAN, MAX_SPEED, MOVING, STALL = .22, 150, 1300, 260, .11          # seconds, cents, cents a second (2), seconds
+MIN_T, MIN_SPAN, MAX_SPEED, MOVING, STALL = .11, 85, 2400, 200, .11          # seconds, cents, cents a second (2), seconds
 c = np.fromfile(f'{D}/{A["pitch"]["file"]}', np.int16).astype(float); c[c == -32768] = np.nan
 notes = [(s + 1200 * o, i, o) for o in range(-2, 3) for i, s in enumerate(SW)]
 near = lambda v: min(notes, key=lambda n: abs(n[0] - v))
@@ -19,7 +19,7 @@ found, w = [], np.hanning(13); w /= w.sum()
 for a, b in runs(~np.isnan(c)):
     cuts = np.r_[a, a + 1 + np.flatnonzero(np.abs(np.diff(c[a:b])) > 80), b]           # a leap is a new attack (or a slip of the tracker)
     for u, v in zip(cuts, cuts[1:]):
-        if v - u < (MIN_T + .12) * F: continue
+        if v - u < (MIN_T + .06) * F: continue
         z = np.convolve(np.pad(c[u:v], 6, 'edge'), w, 'valid'); s = np.gradient(z) * F
         for way in (1, -1):
             G = [list(g) for g in runs(s * way > MOVING)]; j = 0
@@ -33,7 +33,7 @@ for a, b in runs(~np.isnan(c)):
                 while q < len(z) - 1 and s[q] * way > 90: q += 1
                 t, span = (q - p) / F, abs(z[q] - z[p])
                 if t < MIN_T or span < MIN_SPAN or span / t > MAX_SPEED: continue
-                rest = lambda x: len(x) >= 6 and np.ptp(x) < 90      # settled before and after
+                rest = lambda x: len(x) >= 2 and np.ptp(x) < 140      # settled before and after
                 if not rest(z[max(0, p - 9):p + 1]) or not rest(z[q:q + 10]): continue
                 n0, n1 = near(np.median(z[max(0, p - 6):p + 1])), near(np.median(z[q:q + 7]))
                 if n0 == n1 or max(abs(n0[0] - z[p]), abs(n1[0] - z[q])) > 75: continue
