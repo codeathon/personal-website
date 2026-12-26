@@ -9,6 +9,13 @@ def save(name, a, q=90, dither=1.0):
     a = a + rng.uniform(-dither, dither, a.shape[:2])[..., None]                             # so the dark gradients don't band
     cv2.imwrite(f'{D}/{name}.jpg', np.clip(a, 0, 255).astype(np.uint8), [1, q, cv2.IMWRITE_JPEG_PROGRESSIVE, 1])
 if os.path.exists(f'{D}/door.npy'): save('door', load('door') * 2.2, 94); sys.exit()      # its own folder, see courtyard.py
+if os.path.exists(f'{D}/alpha.npy'):                          # the tanpura's alcove, its edges fading into the room picture, and the tanpura cut out of it
+    from PIL import Image
+    save('close', load('with'), 98); c = cv2.imread(f'{D}/close.jpg'); a = np.clip(load('alpha'), 0, 1); h, w = a.shape
+    f = lambda n, e: (lambda t: t * t * (3 - 2 * t))(np.clip(np.minimum(np.arange(n) + .5, n - np.arange(n) - .5) / (n * e), 0, 1)); to = lambda m: Image.fromarray((m * 255 + .5).astype(np.uint8))
+    i = Image.fromarray(c[..., ::-1]); i.putalpha(to(f(h, .045)[:, None] * f(w, .055)[None])); i.save(f'{D}/alcove.webp', quality=88, method=6)
+    c = cv2.inpaint(c, ((a > 0) & (a <= .98)).astype(np.uint8), 3, cv2.INPAINT_TELEA)       # its own colour out to the edge, not the wall's
+    i = Image.fromarray(c[..., ::-1]); i.putalpha(to(a)); i.save(f'{D}/tanpura.webp', quality=90, alpha_quality=95, method=6); sys.exit()
 room, back = load('room'), load('back')
 save('base', room + back); save('dim', room * .45 + back * .07)
 v = load('video') * .35; h, w = v.shape[:2]; q = np.int32([[x * w, y * h] for x, y in json.load(open(f'{D}/room.json'))['screen']])

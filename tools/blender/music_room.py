@@ -5,6 +5,7 @@
 #   video    the light a white screen would throw into the room
 #   floor, curtain     the floor from straight above and the curtain from straight in front (for the flight down into the seat)
 #   door     only with ONLY=door SCREEN=frame.jpg: the room as seen through its doorway in the courtyard (door.jpg, for courtyard.py)
+#   with, alpha   only with ONLY=alcove and WIDTH 7680: the tanpura's alcove in close-up, and the instrument's outline (alcove.webp, tanpura.webp)
 #   room.json     where the screen, the walls and the seat are, in metres
 # Run:  python tanpura_inlay.py;  python rug.py;  PORTRAIT=painting.jpg python music_room.py OUTDIR [WIDTH] [SAMPLES];  python music_room_mix.py OUTDIR
 import bpy, bmesh, math, sys, os, json, time, random
@@ -181,7 +182,7 @@ HEIGHT = WIDTH * 9 // 16; r.resolution_x, r.resolution_y = WIDTH, HEIGHT; seat =
 uv = lambda p: (lambda v: [round(v.x, 5), round(1 - v.y, 5)])(world_to_camera_view(scn, seat, Vector(p)))     # 0..1 from the top left
 quad = [(-SW/2, YS, SZ), (SW/2, YS, SZ), (SW/2, YS, SZ + SH), (-SW/2, YS, SZ + SH)]
 sides = [uv(IN[-1] @ Vector((-HW - .1, SZ, 0)))[0], uv(IN[1] @ Vector((HW + .1, SZ, 0)))[0]]
-if 'door' not in ONLY: json.dump(dict(width=WIDTH, height=HEIGHT, screen=[uv(p) for p in quad], sides=sides, version=int(time.time()), note='screen corners: bottom-left, bottom-right, top-right, top-left; sides: the outer edges of the alcoves',
+if not {'door', 'alcove'} & set(ONLY): json.dump(dict(width=WIDTH, height=HEIGHT, screen=[uv(p) for p in quad], sides=sides, version=int(time.time()), note='screen corners: bottom-left, bottom-right, top-right, top-left; sides: the outer edges of the alcoves',
                room=dict(seat=SEAT, look=LOOK, lens=LENS / 36, quad=quad, frame=.015, floor=FLOOR, curtain=[*CURTAIN, Y1 - .07], walls=[WALLS[-1], WALLS[1]])), open(f'{OUT}/room.json', 'w'), indent=1)
 for g in ('room', 'back'):
     if g in ONLY: lit(g); show(); scn.camera = seat; shoot(g, WIDTH, HEIGHT, SAMPLES)
@@ -196,3 +197,13 @@ if 'door' in ONLY:                                           # from the seat, le
     high = [o for o in scn.objects if o.type == 'LIGHT' and o.location.z > 5.2]; [bpy.data.objects.remove(o) for o in high]       # no hard edge half way up:
     light('back', 'AREA', (0, Y1 - 1.5, 6.2), (0, Y1, 6.2), 44, BLUE, 5.4, 4.6)                              # a wide soft glow, rising into the arch
     lit('room', 'back'); show(); cam = camera(SEAT, LOOK, LENS / .79); cam.data.sensor_fit = 'HORIZONTAL'; cam.data.shift_y = -.0476; shoot('door', w, h, SAMPLES)
+if 'alcove' in ONLY:                                         # part of the seat's view, three times finer; the numbers are CROP and SIZE in music/tanpura.js
+    r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = .745, .89, 1 - .66, 1 - .215; r.resolution_x, r.resolution_y = WIDTH, HEIGHT
+    r.image_settings.color_mode = 'RGBA'; scn.camera = seat
+    def part(name, samples, k):
+        c.samples = samples; r.filepath = f'{OUT}/{name}.exr'; bpy.ops.render.render(write_still=True); i = bpy.data.images.load(r.filepath); i.colorspace_settings.name = 'Non-Color'
+        w, h = i.size; a = np.empty(w * h * 4, np.float32); i.pixels.foreach_get(a); os.remove(r.filepath); np.save(f'{OUT}/{name}.npy', a.reshape(h, w, 4)[::-1][..., k].copy())
+    lit('room', 'back'); show(); part('with', SAMPLES, slice(2, None, -1))
+    for o in scn.objects:
+        if o.type != 'LIGHT': o.visible_camera = o in parts
+    r.film_transparent = True; part('alpha', 32, 3)

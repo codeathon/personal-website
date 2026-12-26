@@ -88,10 +88,11 @@ Their photos are named after the camera file (`DSC02268-1600.jpg`, `DSC02268-lar
 A dark room rendered in Blender, with a deep blue curtain, a carpet, an alcove with the painting of Pt. Vasantrao Fulambrikar and one
 with a tanpura, and the performance playing on the screen at the front. The view arrives from high up at the left, in the manner of the gallery, and comes down into the seat (`arrive.js`). Around it,
 drawn from the video's own clock so they stay in step: the pitch of the voice against the notes of the raga (live
-sargam), meends written over it as labelled pen strokes as they are sung (`music/meends.json`, made by `tools/music/meends.py` from the pitch; press `m` to jump to the next one), and the last phrase written out in sargam. The audio mix can be switched while it plays.
+sargam), meends written over it as labelled pen strokes as they are sung (`music/meends.json`, made by `tools/music/meends.py` from the pitch; press `m` to jump to the next one), and the last phrase written out in sargam, with the western notes under it. The audio mix can be switched while it plays.
 
 - `music/index.html`: the page; `music/arrive.js`: the way down into the seat, in plain WebGL (skipped on phones held upright and for visitors who prefer less motion)
-- `music/room/`: the room, made by `tools/blender/tanpura_inlay.py`, `rug.py`, `music_room.py` and `music_room_mix.py`: base.jpg (as you find it), dim.jpg (while the music plays), spill.jpg (the screen's light), floor.jpg and curtain.jpg (for arrive.js) and room.json (where everything is)
+- `music/tanpura.js`: the tanpura's name and story on the wall of its alcove (point, then click). On phones the same words are in `index.html`, under a button: change both
+- `music/room/`: the room, made by `tools/blender/tanpura_inlay.py`, `rug.py`, `music_room.py` and `music_room_mix.py`: base.jpg (as you find it), dim.jpg (while the music plays), spill.jpg (the screen's light), floor.jpg and curtain.jpg (for arrive.js) room.json (where everything is), and alcove.webp and tanpura.webp (the tanpura close up: `ONLY=alcove … music_room.py DIR 7680 96`)
 - `tools/blender/tanpura.py`: Rohit's own tanpura, traced from a photo of it
 - the video, audio and analysis are not in git: they live on the server in `/var/www/media/music/yaman-dhrupad/`
   (`master.m3u8`, `v1080/ v720/ v480/` video, one folder per audio mix, `analysis/`), served at `/media/`
