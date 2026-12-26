@@ -1,7 +1,9 @@
 # The home page: an adobe courtyard at dusk with a lit doorway for each part of the site. Rendered once in Cycles.
-# Run:  PHOTO=bison.jpg SCREEN=frame.jpg python courtyard.py OUTDIR wide|tall [WIDTH] [SAMPLES]
+# Run:  PHOTO=bison.jpg ROOM=door.jpg JOURNAL=ride.jpg python courtyard.py OUTDIR wide|tall [WIDTH] [SAMPLES]
 #   wide (16:9) for computers; tall (9:16) for phones, with a longer lens and no signs (the page writes the names there).
-#   PHOTO hangs in the gallery doorway, SCREEN is a frame of the performance; neither is kept in git.
+#   PHOTO hangs in the gallery doorway, ROOM is the music room seen through its door:
+#   ONLY=door SCREEN=frame.jpg PORTRAIT=painting.jpg python music_room.py DIR 1050;  python music_room_mix.py DIR   (writes DIR/door.jpg)
+#   None of them is kept in git.
 # Writes OUTDIR/courtyard-SHAPE.jpg and .json (where the doors and the flames land in the picture).
 import bpy, bmesh, math, sys, os, json
 from mathutils import Vector, Matrix
@@ -9,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from room_defs import L, mat, wall_material
 OUT, SHAPE = sys.argv[1], sys.argv[2]; TALL = SHAPE == 'tall'
 WIDTH = int(sys.argv[3]) if len(sys.argv) > 3 else (1080 if TALL else 1920); SAMPLES = int(sys.argv[4]) if len(sys.argv) > 4 else 64
-PHOTO, SCREEN = os.environ['PHOTO'], os.environ['SCREEN']; os.makedirs(OUT, exist_ok=True); FLAMES = []
+PHOTO, ROOM = os.environ['PHOTO'], os.environ['ROOM']; os.makedirs(OUT, exist_ok=True); FLAMES = []
 bpy.ops.wm.read_factory_settings(use_empty=True); scn = bpy.context.scene
 YB, T, HW, WX = 5.0, .55, 4.1, 6.6                      # back wall's face, wall thickness, wall height, half width
 DOORS = [(-3.75, 'Gallery'), (0, 'Music'), (3.75, 'Adventure Journal')]; AW, AH = 1.95, 2.85
@@ -98,40 +100,11 @@ box('g_l', x - 1.9, x - 1.8, YR, YR + 4.6, 0, 3.6, white); box('g_r', x + 3.0, x
 ph = bpy.data.images.load(PHOTO); a = ph.size[0]/ph.size[1]; pw = 2.1
 box('print_back', x - pw/2 + .03, x + pw/2 - .03, YR + 4.44, YR + 4.5, 1.55 - pw/a/2 + .03, 1.55 + pw/a/2 - .03, teak); plane('print', x, YR + 4.43, 1.55, pw, pw/a, picture('photo', PHOTO, 1.5))
 lamp('AREA', (x, YR + 2.2, 3.5), 95, (1, .97, .92), 2.6)
-x = 0                                                    # the baithak: earth walls, a lamp, a low stage, the screen
-box('b_floor', -1.8, 1.8, YR - .1, YR + 4.5, -.1, .001, teak); box('b_back', -1.8, 1.8, YR + 4.5, YR + 4.6, 0, 3.6, adobe_in)
-box('b_l', -1.88, -1.8, YR, YR + 4.6, 0, 3.6, adobe_in); box('b_r', 1.8, 1.88, YR, YR + 4.6, 0, 3.6, adobe_in); box('b_c', -1.9, 1.9, YR, YR + 4.6, 3.6, 3.7, teak)
-box('b_rug', -1.1, 1.1, YR + .6, YR + 2.9, 0, .015, plain('rug', '#6E1B1A', .95, sheen=.5)); box('b_takht', -1.4, 1.4, YR + 3.2, YR + 4.45, 0, .16, teak); box('b_gaddi', -1.35, 1.35, YR + 3.25, YR + 4.4, .16, .26, cloth, .04)
-for bx, bw in ((0, 1.5),):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=.12, depth=bw, location=(bx, YR + 4.25, .38), rotation=(0, math.radians(90), 0)); o = bpy.context.object; o.data.materials.append(maroon); bpy.ops.object.shade_smooth()
-box('b_frame', -1.08, 1.08, YR + 4.44, YR + 4.5, .92, 2.2, teak); plane('b_screen', 0, YR + 4.43, 1.56, 2.06, 1.16, picture('screen', SCREEN, 1.1))
-bpy.ops.mesh.primitive_uv_sphere_add(radius=.13, location=(0, YR + 1.5, 2.62)); o = bpy.context.object; o.scale.z = .7; o.data.materials.append(brass); lamp('POINT', (0, YR + 1.5, 2.45), 75, (1, .7, .42), .1); lamp('AREA', (0, YR + 2.4, 3.5), 55, (1, .75, .5), 2.4)
-x = 4.6                                                  # the trail: sand, a worn path, and hills against the last light
-sand = wall_material('adobe', '#9A6B48'); me = bpy.data.meshes.new('land'); bm = bmesh.new(); NX, NY = 300, 240; vs = []
-def trail(v): return -.75 + .345*v + .75*math.sin(v*.33)*min(1, v/5)
-def land(u, v):                                          # u across, v away from the door
-    path = trail(v); hill = max(0, v - 14)
-    h = .10*math.sin(u*1.7 + v*.6) + .07*math.sin(u*3.1 - v*1.3); h *= min(1, abs(u - path)/1.0)*min(1, v/2)
-    return h + (0 if hill <= 0 else (1 - math.exp(-hill/16))*(3.2 + 1.7*math.sin(u*.16 + .8) + .9*math.sin(u*.41 + v*.12) + .35*math.sin(u*1.1 + v*.3)))
-for j in range(NY):
-    v = (j/(NY - 1))**2*70; row = []
-    for i in range(NX): u = (i/(NX - 1) - .5)*(5 + v*1.8); row.append(bm.verts.new((x + u, YR - .3 + v, land(u, v) - .02)))
-    vs.append(row)
-for j in range(NY - 1):
-    for i in [i for i in range(NX - 1) if min(vs[j][i].co.x, vs[j+1][i].co.x) > 2.2 or vs[j][i].co.y > YR + 4.8]: bm.faces.new((vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i])).smooth = True
-bm.to_mesh(me); bm.free(); link('land', me, sand)
-at = me.color_attributes.new('trail', 'FLOAT_COLOR', 'POINT')
-for vx, cd in zip(me.vertices, at.data):
-    v = vx.co.y - (YR - .3); u = vx.co.x - x; w = .36 + .05*math.sin(v*2.3) + .03*math.sin(v*5.9 + 1); t = min(1, max(0, (w + .22 - abs(u - trail(v)))/.3)); t = t*t*(3 - 2*t)*(1 if v < 24 else max(0, 1 - (v - 24)/6)); cd.color = (t, t, t, 1)
-nt = sand.node_tree; n, l = nt.nodes, nt.links; bc = n['Principled BSDF'].inputs['Base Color']; src = bc.links[0].from_socket
-va = n.new('ShaderNodeVertexColor'); va.layer_name = 'trail'; tc = n.new('ShaderNodeTexCoord'); nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 5; nz.inputs['Detail'].default_value = 8; l.new(tc.outputs['Object'], nz.inputs['Vector'])
-ad = n.new('ShaderNodeMath'); ad.operation = 'MULTIPLY_ADD'; ad.inputs[1].default_value = 1.7; l.new(va.outputs['Color'], ad.inputs[0]); sb = n.new('ShaderNodeMath'); sb.operation = 'SUBTRACT'; sb.inputs[1].default_value = .85; l.new(nz.outputs['Fac'], sb.inputs[0]); l.new(sb.outputs[0], ad.inputs[2]); ad.use_clamp = True
-mx = n.new('ShaderNodeMixRGB'); l.new(ad.outputs[0], mx.inputs['Fac']); l.new(src, mx.inputs['Color1']); mx.inputs['Color2'].default_value = L('#B08A62'); l.new(mx.outputs[0], bc)
-box('blind', 1.9, 2.25, YR, YR + 4.6, 0, 3.7, adobe)     # hides the baithak's outside from the trail door
-# lanterns along the trail
-for v, sd in ((2.2, 1), (4.2, -1), (6.8, 1), (10, -1), (14, 1)):
-    c0 = trail(v) + sd*.62; diya(x + c0, YR - .3 + v, land(c0, v) + .02, 22)
-lamp('AREA', (x + 1, YR + 3, 7), 200, (1, .62, .45), 6)
+# the music room (music_room.py): its picture just behind the doorway, 2.1 x 3 m, which also lights the threshold and shows in the pool
+plane('music', 0, YR + .01, 1.45, 2.1, 3.0, picture('music room', ROOM, float(os.environ.get('GLOW', 1.4))))
+lamp('AREA', (0, YB + T/2, AH - .3), 9, (1, .74, .5), .7, None, .3).visible_camera = False      # a little warmth on the threshold
+# the adventure journal: two riders on a gravel road (JOURNAL, a photograph cropped 2 x 3) just behind the doorway
+plane('journal', 3.86, YR + .01, 1.5, 2.12, 3.18, picture('ride', os.environ['JOURNAL'], .85))
 # ---------- signs ----------
 font = bpy.data.fonts.load('/usr/share/fonts/truetype/google-fonts/ofl/gelasio/Gelasio-Italic[wght].ttf'); ink = emit('sign', (1, .86, .66), 1.5)
 for x, t in ([] if TALL else DOORS):

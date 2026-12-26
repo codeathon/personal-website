@@ -4,6 +4,7 @@
 #   back     the blue light on the curtain
 #   video    the light a white screen would throw into the room
 #   floor, curtain     the floor from straight above and the curtain from straight in front (for the flight down into the seat)
+#   door     only with ONLY=door SCREEN=frame.jpg: the room as seen through its doorway in the courtyard (door.jpg, for courtyard.py)
 #   room.json     where the screen, the walls and the seat are, in metres
 # Run:  python tanpura_inlay.py;  python rug.py;  PORTRAIT=painting.jpg python music_room.py OUTDIR [WIDTH] [SAMPLES];  python music_room_mix.py OUTDIR
 import bpy, bmesh, math, sys, os, json, time, random
@@ -16,6 +17,7 @@ TEX = os.environ.get('TEX', '/tmp/baithak-textures')
 OUT = sys.argv[1]; WIDTH = int(sys.argv[2]) if len(sys.argv) > 2 else 1920; SAMPLES = int(sys.argv[3]) if len(sys.argv) > 3 else 256
 os.makedirs(OUT, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True); scn = bpy.context.scene
+ONLY = os.environ.get('ONLY', 'room,back,floor,curtain,video').split(','); RISE = 10 if 'door' in ONLY else 5.6      # how high the walls and the curtain go: a doorway shows more of them
 H, Y1 = 3.4, 3.3        # the height the lights hang from, and the curtain
 
 def box(name, x0, x1, y0, y1, z0, z1, m):
@@ -83,7 +85,7 @@ def drape():                                                # soft uneven folds,
     n, w = 1500, 6.42; v, f = [], []
     for i in range(n + 1):
         x = -w/2 + w * i / n; y = Y1 - .02 - .075 * (math.sin(x*17 + 1.5*math.sin(x*1.9))*.5 + .5) - .022*math.sin(x*41 + 2*math.sin(x*2.7))
-        v += [(x, y + .02, 0), (x + .012*math.sin(x*9), y, 5.6)]
+        v += [(x, y + .02, 0), (x + .012*math.sin(x*9), y, RISE)]
         if i: a = 2*i; f.append((a - 2, a, a + 1, a - 1))
     me = bpy.data.meshes.new('drape'); me.from_pydata(v, [], f); link('drape', me, clothm, True)
 drape()
@@ -113,8 +115,8 @@ for sx in (-1, 1):
     u = Vector((sx*r2, -r2, 0)); w = Vector((sx*r2, r2, 0)); o = Vector((sx*CORNER, Y1, 0)) + u * ALONG
     M = IN[sx] = Matrix(((u.x*sx, 0, -w.x, o.x), (u.y*sx, 0, -w.y, o.y), (0, 1, 0, 0), (0, 0, 0, 1)))       # x along the wall, y up, z out into the room
     a, b = (-ALONG, LEN - ALONG) if sx > 0 else (ALONG - LEN, ALONG)
-    WALLS[sx] = [tuple(M @ Vector(p)) for p in ((a, 0, 0), (b, 0, 0), (b, 5.6, 0), (a, 5.6, 0))]
-    curve('wall', [[(a, 0), (b, 0), (b, 5.6), (a, 5.6)], A], M, wallm)
+    WALLS[sx] = [tuple(M @ Vector(p)) for p in ((a, 0, 0), (b, 0, 0), (b, RISE, 0), (a, RISE, 0))]
+    curve('wall', [[(a, 0), (b, 0), (b, RISE), (a, RISE)], A], M, wallm)
     n = len(A); me = bpy.data.meshes.new('jamb'); me.from_pydata([tuple(M @ Vector((*p, d))) for d in (0, -DEEP) for p in A], [], [(i, (i+1) % n, (i+1) % n + n, i + n) for i in range(n)]); link('jamb', me, inside)
     curve('alcove_back', [A], M @ Matrix.Translation((0, 0, -DEEP)), inside)
     curve('moulding', [arch(HW + g, SZ - g, SPRING, TOP + g*1.05) for g in (0, .055)], M, wallm, .013)
@@ -179,11 +181,18 @@ HEIGHT = WIDTH * 9 // 16; r.resolution_x, r.resolution_y = WIDTH, HEIGHT; seat =
 uv = lambda p: (lambda v: [round(v.x, 5), round(1 - v.y, 5)])(world_to_camera_view(scn, seat, Vector(p)))     # 0..1 from the top left
 quad = [(-SW/2, YS, SZ), (SW/2, YS, SZ), (SW/2, YS, SZ + SH), (-SW/2, YS, SZ + SH)]
 sides = [uv(IN[-1] @ Vector((-HW - .1, SZ, 0)))[0], uv(IN[1] @ Vector((HW + .1, SZ, 0)))[0]]
-json.dump(dict(width=WIDTH, height=HEIGHT, screen=[uv(p) for p in quad], sides=sides, version=int(time.time()), note='screen corners: bottom-left, bottom-right, top-right, top-left; sides: the outer edges of the alcoves',
+if 'door' not in ONLY: json.dump(dict(width=WIDTH, height=HEIGHT, screen=[uv(p) for p in quad], sides=sides, version=int(time.time()), note='screen corners: bottom-left, bottom-right, top-right, top-left; sides: the outer edges of the alcoves',
                room=dict(seat=SEAT, look=LOOK, lens=LENS / 36, quad=quad, frame=.015, floor=FLOOR, curtain=[*CURTAIN, Y1 - .07], walls=[WALLS[-1], WALLS[1]])), open(f'{OUT}/room.json', 'w'), indent=1)
-ONLY = os.environ.get('ONLY', 'room,back,floor,curtain,video').split(',')
 for g in ('room', 'back'):
     if g in ONLY: lit(g); show(); scn.camera = seat; shoot(g, WIDTH, HEIGHT, SAMPLES)
 if 'floor' in ONLY: lit('room', 'back'); show('floor', 'carpet', 'fringe'); camera((0, (FLOOR[2] + FLOOR[3])/2, 20), (0, (FLOOR[2] + FLOOR[3])/2, 0), ortho=11); shoot('floor', 2200, 1700, max(32, SAMPLES // 2))
 if 'curtain' in ONLY: lit('back'); show('drape'); camera((0, -20, 2.7), (0, 0, 2.7), ortho=6.4); shoot('curtain', 1280, 1080, max(32, SAMPLES // 2))
 if 'video' in ONLY: lit('video'); show(); scn.camera = seat; shoot('video', WIDTH // 2, HEIGHT // 2, SAMPLES)
+if 'door' in ONLY:                                           # from the seat, level with the courtyard's eye: 2.1 x 3 m of doorway, the horizon 1.6 m up it
+    w, h = WIDTH, WIDTH * 10 // 7; im = bpy.data.images.load(os.environ['SCREEN']); me = bpy.data.meshes.new('picture'); me.from_pydata([(x, YS - .004, z) for x, _, z in quad], [], [(0, 1, 2, 3)])
+    uvl = me.uv_layers.new(); [setattr(uvl.data[i], 'uv', q) for i, q in enumerate(((0, 0), (1, 0), (1, 1), (0, 1)))]
+    pm, n, l, _ = mat('performance'); t = n.new('ShaderNodeTexImage'); t.image = im; e = n.new('ShaderNodeEmission'); l.new(t.outputs[0], e.inputs[0]); e.inputs[1].default_value = .42; l.new(e.outputs[0], n['Material Output'].inputs['Surface']); link('picture', me, pm)
+    bpy.data.objects['picture'].visible_diffuse = False                                                     # the curtain keeps to its own light
+    high = [o for o in scn.objects if o.type == 'LIGHT' and o.location.z > 5.2]; [bpy.data.objects.remove(o) for o in high]       # no hard edge half way up:
+    light('back', 'AREA', (0, Y1 - 1.5, 6.2), (0, Y1, 6.2), 44, BLUE, 5.4, 4.6)                              # a wide soft glow, rising into the arch
+    lit('room', 'back'); show(); cam = camera(SEAT, LOOK, LENS / .79); cam.data.sensor_fit = 'HORIZONTAL'; cam.data.shift_y = -.0476; shoot('door', w, h, SAMPLES)
