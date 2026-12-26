@@ -32,12 +32,21 @@ body.arriving .panel,body.arriving #bigplay{opacity:0;pointer-events:none}
 .panel{position:fixed;background:var(--glass);backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px) saturate(1.2);border:1px solid var(--line);border-radius:14px;transition:opacity .35s}
 .panel.off{opacity:0;pointer-events:none}
 /* bottom: phrase trail, sargam roll, and the controls */
-#notation{left:50%;bottom:82px;transform:translateX(-50%);width:min(820px,calc(100vw - 40px));padding:4px 10px 6px}
+#notation{left:50%;bottom:82px;transform:translateX(-50%);width:min(820px,calc(100vw - 40px));padding:3px 10px 0}
 #phrase{height:24px;padding-top:4px;box-sizing:border-box;font:500 15px/20px "Iowan Old Style",Palatino,Georgia,serif;white-space:nowrap;overflow:hidden;display:flex;justify-content:flex-end;mask-image:linear-gradient(90deg,transparent,#000 22%)}
 #phrase span{margin-right:.55em;transition:opacity .3s}
 #phrase i{font-style:normal;position:relative;flex:none}            /* notes sung in one glide, under one arc, as meend is written */
 #phrase i::before{content:"";position:absolute;left:.5em;right:1.05em;top:-3px;height:7px;border:1.6px solid var(--meend);border-bottom:0;border-radius:50%/100% 100% 0 0}
-#roll{display:block;width:100%;height:78px}
+/* across the top of the panel: each swara with its western note under it (Sa is B here), lit while it is sung */
+#key{display:grid;grid-template-columns:repeat(8,1fr);text-align:center;height:32px;padding-bottom:2px;border-bottom:1px solid var(--line)}
+#key div{border-radius:6px;color:rgb(243 231 211/.85);transition:color .15s,background .15s}
+#key b,#key span{display:block}
+#key b{font:500 13.5px/15px "Iowan Old Style",Palatino,Georgia,serif}
+#key span{font-size:11.5px;line-height:13px;opacity:.72}
+#key .on{color:var(--gold);background:rgb(240 192 106/.15)}
+#key .on span{opacity:1}
+#notation #phrase{height:18px;padding-top:2px;font-size:14px;line-height:16px}
+#roll{display:block;width:100%;height:59px}
 #bar{left:50%;bottom:18px;transform:translateX(-50%);width:min(1080px,calc(100vw - 40px));height:56px;display:flex;align-items:center;gap:12px;padding:0 10px}
 #play{width:38px;height:38px;border-radius:50%;border:0;background:var(--ink);color:#2a1a10;display:grid;place-items:center;flex:none}
 #play svg{width:16px;height:16px}
@@ -72,7 +81,11 @@ body.full #room img,body.full #spill{display:none!important}
 body.full #video{transform:none!important;width:100vw;height:var(--vh,70vh);object-fit:cover;object-position:50% 45%}   /* fill the width; trims a little off the top and bottom */
 body.full #bigplay{left:50%!important;top:calc(var(--vh,70vh)/2)!important}
 body.full #notation{left:12px!important;right:12px;width:auto!important;transform:none;bottom:82px;background:rgb(10 6 4/.72)}
-body.full #roll{height:104px}
+body.full #roll{height:75px}
+body.full #key{height:38px}
+body.full #key b{font-size:16px;line-height:18px}
+body.full #key span{font-size:13px;line-height:15px}
+body.full #notation #phrase{height:22px;font-size:16px;line-height:19px}
 body.full #phrase{height:24px;font-size:17px;line-height:24px}
 body.full #bar{width:calc(100vw - 24px);bottom:14px}
 /* small screens: the video at the top, the notation under it, no room */
@@ -87,7 +100,7 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
   #bar{order:2;flex-wrap:wrap;height:auto;padding:8px 10px;gap:8px}
   #mixes{order:5;width:100%;justify-content:center}
   #notation{order:3}
-  #roll{height:130px}
+  #roll{height:111px}
   #show{order:5}
   #mark{position:static;order:9;margin:14px 14px 0;text-align:right}
   .panel.off{display:none}
@@ -116,6 +129,7 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
 </div>
 <h1 class="sr">Raag Yaman, dhrupad, sung by Rohit Ainapure</h1>
 <section id="notation" class="panel" aria-label="Live sargam notation">
+  <div id="key" role="img" aria-label="Sargam and its western notes: Sa B, Re C sharp, Ga D sharp, Ma sharp F, Pa F sharp, Dha G sharp, Ni A sharp, upper Sa B"></div>
   <div id="phrase"></div>
   <canvas id="roll"></canvas>
 </section>
@@ -375,6 +389,13 @@ function meendLabels(perSecond, d) {
   }
   return labels;
 }
+// the key: swara over western note. The one being sung is lit; very short gaps don't put it out
+$('key').innerHTML = [['Sa', 'B'], ['Re', 'C♯'], ['Ga', 'D♯'], ['Ma♯', 'F'], ['Pa', 'F♯'], ['Dha', 'G♯'], ['Ni', 'A♯'], ['Ṡa', 'B']].map(([s, w]) => `<div><b>${s}</b><span>${w}</span></div>`).join('');
+let keyOn = -1;
+function drawKey(t) {
+  const n = A.notes.findLast(([a]) => a <= t), k = n && t <= n[1] + .1 ? (n[2] === 0 && n[3] > 0 ? 7 : n[2]) : -1;
+  if (k !== keyOn) { $('key').children[keyOn]?.classList.remove('on'); $('key').children[k]?.classList.add('on'); keyOn = k; }
+}
 function drawRoll(t) {
   const d = fit(roll), W = roll.width, H = roll.height, G = 44 * d;                  // G: a gutter for the note names
   PAST = W / d < 600 ? 3.5 : 6; FUTURE = W / d < 600 ? 1.5 : 2.5;
@@ -390,7 +411,7 @@ function drawRoll(t) {
   const px100 = (H / d - 20) / ((HI - LO) / 100), tight = px100 < 12, tiny = px100 < 8;
   for (let o = -2; o <= 2; o++) A.swaras.cents.forEach((c, i) => { const cc = c + 1200 * o; if (cc < LO + 30 || cc > HI - 30) return; const y = Y(cc);
     rctx.fillStyle = i === 0 ? 'rgb(240 192 106/.35)' : 'rgb(243 231 211/.10)'; rctx.fillRect(G, y - (i === 0 ? 1 : .5) * d, W - G, (i === 0 ? 2 : 1) * d);
-    if ((tight && (i === 3 || i === 6)) || (tiny && (i === 1 || i === 5))) return;   // too close together to name them all              // in a short roll, Ma♯ and Ni sit a semitone from their neighbours: name the others
+    if ((tight && (i === 3 || i === 6)) || (tiny && (i === 1 || i === 5)) || (px100 < 4.2 && i === 2)) return;   // too close together to name them all              // in a short roll, Ma♯ and Ni sit a semitone from their neighbours: name the others
     rctx.fillStyle = i === 0 ? 'rgb(240 192 106/.9)' : 'rgb(243 231 211/.55)'; rctx.fillText(noteName(i, o), 4 * d, y); });
   // held notes as soft bars
   for (const [a, b, sw, o] of A.notes) { if (b < t - PAST || a > t + FUTURE) continue; const y = Y(A.swaras.cents[sw] + 1200 * o);
@@ -444,7 +465,7 @@ function frame(now) {
   $('time').textContent = `${fmt(t)} / ${fmt(video.duration || A?.duration || 0)}`;
   if (A) {
     const ta = t - (A.offset || 0);
-    if (show.notation) { drawRoll(ta); drawPhrase(ta); }
+    if (show.notation) { drawRoll(ta); drawPhrase(ta); drawKey(ta); }
   }
   if (now - lastTint > 80) { tint(); lastTint = now; }
 }
