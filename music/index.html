@@ -52,6 +52,15 @@ body.arriving .panel,body.arriving #bigplay{opacity:0;pointer-events:none}
 #show{right:20px;bottom:86px;padding:10px 12px;width:200px}
 #show label{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:14px;cursor:pointer}
 #show input{accent-color:var(--gold)}
+/* the tanpura: pointing at its alcove opens a note under it (phones have no room: there it is a button at the end of the page) */
+#tanpura{position:fixed;border:0;padding:0;background:radial-gradient(closest-side,rgb(255 214 150/.2),transparent);opacity:0;border-radius:40% 40% 6px 6px/22% 22% 6px 6px;font-size:0;transition:opacity .4s}
+#tanpura.on,#tanpura:focus-visible{opacity:1}
+#tanpuranote{z-index:4;width:340px;padding:13px 17px 15px;font-size:14px;line-height:1.45;pointer-events:none;background:rgb(18 11 8/.86)}
+#tanpuranote h2{margin:0 0 5px;font:500 20px/1.3 "Iowan Old Style",Palatino,Georgia,serif}
+#tanpuranote h2 [lang=hi]{font-family:"Kohinoor Devanagari","Devanagari Sangam MN","Nirmala UI","Noto Sans Devanagari",serif;font-size:19px;color:var(--gold);margin:0 .3em 0 .15em}
+#tanpuranote h2 small{font:14px "Avenir Next","Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--dim)}
+#tanpuranote p{margin:0}
+body.full #tanpura,body.full #tanpuranote,body.arriving #tanpura{display:none}
 #loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--dim);background:#050406;transition:opacity .8s;z-index:5}
 /* full screen: the video fills the space above the notation, the notation runs the width of the screen above the bar */
 body.full{background:#000}
@@ -82,6 +91,8 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
   #show{order:5}
   #mark{position:static;order:9;margin:14px 14px 0;text-align:right}
   .panel.off{display:none}
+  #tanpura{position:static;order:6;align-self:center;margin-top:14px;padding:9px 16px;border:1px solid var(--line);border-radius:20px;background:none;opacity:1;font-size:15px}
+  #tanpuranote{order:7;pointer-events:auto;font-size:15px}
   }
 .sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}   /* read by screen readers and search, not shown */
 </style>
@@ -120,6 +131,11 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
   <label><input type="checkbox" data-for="notation" checked> Sargam and phrases</label>
   <label><input type="checkbox" data-for="meend" checked> Meends</label>
 </section>
+<button id="tanpura" type="button" aria-expanded="false" aria-controls="tanpuranote">About the tanpura</button>
+<section id="tanpuranote" class="panel off">
+  <h2>Tanpura <span lang="hi">तानपूरा</span> <small>(taan-POO-raa)</small></h2>
+  <p>This is my own tanpura, handcrafted for me in Miraj, Maharashtra. It has four strings. The first is tuned to Pa, Ma or Ni, depending on the raga. The middle two are almost always Sa, the tonic, and the last is Sa again, an octave lower. Together, their resonance creates an atmosphere that gives the artist and the listener a home base.</p>
+</section>
 <div id="loading">Lighting the lamps…</div>
 
 <script type="module">
@@ -154,7 +170,7 @@ function layout() {
     const top = $('notation').classList.contains('off') ? $('bar').getBoundingClientRect().top : $('notation').getBoundingClientRect().top;
     document.body.style.setProperty('--vh', Math.max(200, top - 10) + 'px'); return;
   }
-  if (!roomInfo || innerWidth <= 820 || innerWidth <= innerHeight) { video.style.transform = ''; $('notation').style.width = $('notation').style.left = ''; return; }
+  if (!roomInfo || innerWidth <= 820 || innerWidth <= innerHeight) { video.style.transform = ''; $('notation').style.width = $('notation').style.left = ''; for (const e of ['tanpura', 'tanpuranote']) $(e).removeAttribute('style'); return; }
   const W = roomInfo.width, H = roomInfo.height, full = Math.max(innerWidth / W, innerHeight / H), mid = roomInfo.screen.reduce((a, [u]) => a + u / 4, 0);
   const wide = 2 * Math.max(mid - roomInfo.sides[0], roomInfo.sides[1] - mid) + .02, zoom = ZOOM || Math.min(1.2, Math.max(1, innerWidth / W / wide / full)), s = full * zoom;
   let ox = (innerWidth - W * s) / 2, oy = (innerHeight - H * s) * .35;              // keep more of the floor than the ceiling
@@ -171,6 +187,10 @@ function layout() {
   // the notation panel is a little wider than the screen, centred under it
   const n = $('notation'); n.style.width = Math.min(innerWidth - 40, Math.max(380, (br[0] - bl[0]) * 1.18)) + 'px';   // a little wider than the screen
   n.style.left = (bl[0] + br[0]) / 2 + 'px';
+  // the tanpura's alcove, and its note under it
+  const [x0, y0, x1, y1] = [.7617, .25, .8695, .6215].map((q, i) => i % 2 ? oy + q * H * s : ox + q * W * s), b = $('tanpura').style, c = $('tanpuranote');
+  b.left = x0 + 'px'; b.top = y0 + 'px'; b.width = x1 - x0 + 'px'; b.height = y1 - y0 + 'px';
+  c.style.left = Math.min(innerWidth - c.offsetWidth - 14, (x0 + x1 - c.offsetWidth) / 2) + 'px'; c.style.top = Math.min(innerHeight - c.offsetHeight - 14, y1 + 14) + 'px';
 }
 addEventListener('resize', layout);
 // the screen's light in the room follows the picture: the spill render, tinted by the video's average colour
@@ -269,6 +289,17 @@ addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' && e.target.
   if ((e.key === 'f' || e.key === 'F') && e.target === document.body) $('full').click();
   if (e.key === 'ArrowLeft' && e.target === document.body) seekTo(clock() - 5); if (e.key === 'ArrowRight' && e.target === document.body) seekTo(clock() + 5);
   if (e.key === 'm' && A && !e.metaKey && !e.ctrlKey && !e.altKey) { const m = A.meends.find((q, i) => q.t0 - 1.5 > clock() + .3 && !(i && q.t0 - A.meends[i - 1].t1 < 1.5)); if (m) seekTo(m.t0 - 1.5); } });      // m: on to the next meend
+
+/* ---------- the tanpura's note ---------- */
+{ const b = $('tanpura'), note = $('tanpuranote'); let over = false, pinned = false;
+  const set = () => { const on = over || pinned; note.classList.toggle('off', !on); b.classList.toggle('on', on); b.setAttribute('aria-expanded', on); };
+  b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { over = true; set(); } });
+  b.addEventListener('pointerleave', () => { over = false; set(); });
+  b.addEventListener('mousedown', e => e.preventDefault());                                   // the keys stay with the player
+  b.addEventListener('click', () => { if (over) return; pinned = !pinned; set(); });          // a tap, or Enter
+  b.addEventListener('blur', () => { if (innerWidth > 820) { pinned = false; set(); } });
+  addEventListener('pointerdown', e => { if (pinned && innerWidth > 820 && innerWidth > innerHeight && e.target !== b) { pinned = false; set(); } });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && pinned) { pinned = false; set(); } }); }
 
 /* ---------- what to show ---------- */
 const show = { notation: true, meend: true };
