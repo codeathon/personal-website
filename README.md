@@ -36,7 +36,7 @@ To render the courtyard again (Blender 5.3 as a Python module; about 15 minutes 
 
 ```bash
 # the music room as seen through its doorway (needs the textures, see music_room.py)
-ONLY=door SCREEN=frame.jpg PORTRAIT=painting.jpg python tools/blender/music_room.py /tmp/door 1050 128 && python tools/blender/music_room_mix.py /tmp/door
+ONLY=door SCREEN=frame.jpg python tools/blender/music_room.py /tmp/door 1050 128 && python tools/blender/music_room_mix.py /tmp/door
 PHOTO=photos/11-1600.jpg ROOM=/tmp/door/door.jpg JOURNAL=ride.jpg python tools/blender/courtyard.py home wide    # then the same with: tall
 ```
 
@@ -85,15 +85,16 @@ Their photos are named after the camera file (`DSC02268-1600.jpg`, `DSC02268-lar
 
 ## Music (`/music/`)
 
-A dark room rendered in Blender, with a deep blue curtain, a carpet, an alcove with the painting of Pt. Vasantrao Fulambrikar and one
-with a tanpura, and the performance playing on the screen at the front. The view arrives from high up at the left, in the manner of the gallery, and comes down into the seat (`arrive.js`). Around it,
+A dark room rendered in Blender, with a deep blue curtain, a carpet, an alcove with Rohit's swarmandal and one
+with his tanpura, and the performance playing on the screen at the front. The view arrives from high up at the left, in the manner of the gallery, and comes down into the seat (`arrive.js`). Around it,
 drawn from the video's own clock so they stay in step: the pitch of the voice against the notes of the raga (live
 sargam), meends written over it as labelled pen strokes as they are sung (`music/meends.json`, made by `tools/music/meends.py` from the pitch; press `m` to jump to the next one), and the last phrase written out in sargam, with the western notes under it. The audio mix can be switched while it plays.
 
 - `music/index.html`: the page; `music/arrive.js`: the way down into the seat, in plain WebGL (skipped on phones held upright and for visitors who prefer less motion)
-- `music/tanpura.js`: the tanpura's name and story on the wall of its alcove (point, then click). On phones the same words are in `index.html`, under a button: change both
-- `music/room/`: the room, made by `tools/blender/tanpura_inlay.py`, `rug.py`, `music_room.py` and `music_room_mix.py`: base.jpg (as you find it), dim.jpg (while the music plays), spill.jpg (the screen's light), floor.jpg and curtain.jpg (for arrive.js) room.json (where everything is), and alcove.webp and tanpura.webp (the tanpura close up: `ONLY=alcove … music_room.py DIR 7680 96`)
+- `music/alcove.js`: the instruments' names and stories, each on the wall of its alcove (point, then click). On phones the same words are in `index.html`, under two buttons: change both
+- `music/room/`: the room, made by `tools/blender/tanpura_inlay.py`, `swarmandal_top.py`, `rug.py`, `music_room.py` and `music_room_mix.py`: base.jpg (as you find it), dim.jpg (while the music plays), spill.jpg (the screen's light), floor.jpg and curtain.jpg (for arrive.js) room.json (where everything is), alcove.webp and tanpura.webp (the tanpura close up: `ONLY=alcove … music_room.py DIR 7680 96`), and alcove-left.webp and swarmandal.webp (the same with `SIDE=left`)
 - `tools/blender/tanpura.py`: Rohit's own tanpura, traced from a photo of it
+- `tools/blender/swarmandal.py`, `swarmandal_plan.py`, `swarmandal_top.py`: his swarmandal, measured from photos of it
 - the video, audio and analysis are not in git: they live on the server in `/var/www/media/music/yaman-dhrupad/`
   (`master.m3u8`, `v1080/ v720/ v480/` video, one folder per audio mix, `analysis/`), served at `/media/`
 - `tools/music/`: `align.py` (how far each mix is offset from the video), `grade.py` (the colour grade, as `grade.cube`),

@@ -1,13 +1,13 @@
-# The music room: a dark room with a carpet, a deep blue curtain behind the screen, and an alcove in each side wall, one with the
-# painting of Pt. Vasantrao Fulambrikar and one with Rohit's tanpura. Rendered in Cycles in linear light, one file per group of lights:
+# The music room: a dark room with a carpet, a deep blue curtain behind the screen, and an alcove in each side wall, one with
+# Rohit's swarmandal and one with his tanpura. Rendered in Cycles in linear light, one file per group of lights:
 #   room     the alcoves' hidden lights and the soft light on the carpet
 #   back     the blue light on the curtain
 #   video    the light a white screen would throw into the room
 #   floor, curtain     the floor from straight above and the curtain from straight in front (for the flight down into the seat)
 #   door     only with ONLY=door SCREEN=frame.jpg: the room as seen through its doorway in the courtyard (door.jpg, for courtyard.py)
-#   with, alpha   only with ONLY=alcove and WIDTH 7680: the tanpura's alcove in close-up, and the instrument's outline (alcove.webp, tanpura.webp)
+#   with, alpha   only with ONLY=alcove and WIDTH 7680: an alcove in close-up, and its instrument's outline (alcove.webp, tanpura.webp; with SIDE=left alcove-left.webp, swarmandal.webp)
 #   room.json     where the screen, the walls and the seat are, in metres
-# Run:  python tanpura_inlay.py;  python rug.py;  PORTRAIT=painting.jpg python music_room.py OUTDIR [WIDTH] [SAMPLES];  python music_room_mix.py OUTDIR
+# Run:  python tanpura_inlay.py;  python rug.py;  python swarmandal_top.py;  python music_room.py OUTDIR [WIDTH] [SAMPLES];  python music_room_mix.py OUTDIR
 import bpy, bmesh, math, sys, os, json, time, random
 import numpy as np
 from mathutils import Vector, Matrix
@@ -122,22 +122,25 @@ for sx in (-1, 1):
     curve('alcove_back', [A], M @ Matrix.Translation((0, 0, -DEEP)), inside)
     curve('moulding', [arch(HW + g, SZ - g, SPRING, TOP + g*1.05) for g in (0, .055)], M, wallm, .013)
     on(M, 'ledge', -HW - .07, HW + .07, SZ - .07, SZ, -.02, .17, inside)
-# the painting, on the left
-M = IN[-1]; PW, PH, zc, fw = SH * .25, SH * .3335, SZ + SH/2, .05; gilt = plain('gilt', '#8A6328', .4, .55)
-for x0, x1, z0, z1 in ((-PW/2 - fw, PW/2 + fw, zc + PH/2, zc + PH/2 + fw), (-PW/2 - fw, PW/2 + fw, zc - PH/2 - fw, zc - PH/2), (-PW/2 - fw, -PW/2, zc - PH/2, zc + PH/2), (PW/2, PW/2 + fw, zc - PH/2, zc + PH/2)):
-    b = on(M, 'frame', x0, x1, z0, z1, -DEEP, -DEEP + .06, gilt).modifiers.new('b', 'BEVEL'); b.width = .012; b.segments = 3
-pm, pn, pl, pp = mat('painting'); t = pn.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.environ['PORTRAIT']); pl.new(t.outputs[0], pp.inputs['Base Color']); pp.inputs['Roughness'].default_value = .6
-me = bpy.data.meshes.new('painting'); me.from_pydata([tuple(M @ Vector((x, z, -DEEP + .035))) for x, z in ((-PW/2, zc - PH/2), (PW/2, zc - PH/2), (PW/2, zc + PH/2), (-PW/2, zc + PH/2))], [], [(0, 1, 2, 3)])
-uvl = me.uv_layers.new(); [setattr(uvl.data[i], 'uv', q) for i, q in enumerate(((0, 0), (1, 0), (1, 1), (0, 1)))]; link('painting', me, pm)
+def matt(parts, values):                                    # a quieter finish, so nothing glints
+    for nt in {s.material.node_tree for o in parts for s in o.material_slots if s.material and s.material.use_nodes}:
+        for p in [p for p in nt.nodes if p.type == 'BSDF_PRINCIPLED']:
+            for name, v in values:
+                for q in list(p.inputs[name].links): nt.links.remove(q)
+                p.inputs[name].default_value = v
+lowest = lambda parts: min((o.matrix_world @ Vector(c)).z for o in parts if o.type == 'MESH' for c in o.bound_box)
+# the swarmandal, on the left, leaning against the back wall
+import swarmandal
+POSE = dict(upright=(.505, 8, 0, 0), tilted=(.54, 9, 13, 0), stand=(.50, 8, 0, .15))[os.environ.get('POSE', 'upright')]      # height in screens, lean back, tilt to the side, height of the stand
+before = set(scn.objects); k = SH * POSE[0] / (900 * swarmandal.U); at = IN[-1] @ Vector((.10 if POSE[2] else .03, 0, -.13))
+root = swarmandal.add(scn, at, yaw=math.radians(45), lean=POSE[1], roll=-POSE[2], scale=k); bpy.context.view_layer.update(); harp = set(scn.objects) - before
+root.location.z += SZ + POSE[3] + .004 - lowest(harp); matt(harp, (('Coat Weight', 0), ('Specular IOR Level', .25)))
+if POSE[3]: teak = plain('stand', '#2C160C', .6); b = on(IN[-1], 'stand', -.34, .34, SZ, SZ + POSE[3] - .012, -DEEP + .04, -.03, teak).modifiers.new('b', 'BEVEL'); b.width = .012; b.segments = 3; on(IN[-1], 'lip', -.36, .36, SZ + POSE[3] - .014, SZ + POSE[3], -DEEP + .03, -.02, teak)
 # the tanpura, on the right, with a matt finish so nothing glints
 before = set(scn.objects); root = tanpura.add(scn, (0, 0, 0), platform=False); bpy.context.view_layer.update(); parts = set(scn.objects) - before
 z = [(o.matrix_world @ Vector(c)).z for o in parts if o.type == 'MESH' for c in o.bound_box]; k = SH * .70 / (max(z) - min(z)); at = IN[1] @ Vector((0, SZ, -DEEP * .52))
 root.scale = (root.scale[0] * k,) * 3; root.rotation_euler.z += math.radians(-45); root.location = (at.x, at.y, SZ - min(z) * k + .004)
-for nt in {s.material.node_tree for o in parts for s in o.material_slots if s.material and s.material.use_nodes}:
-    for p in [p for p in nt.nodes if p.type == 'BSDF_PRINCIPLED']:
-        for name, v in (('Roughness', .75), ('Coat Weight', 0), ('Specular IOR Level', .18), ('Metallic', 0)):
-            for q in list(p.inputs[name].links): nt.links.remove(q)
-            p.inputs[name].default_value = v
+matt(parts, (('Roughness', .75), ('Coat Weight', 0), ('Specular IOR Level', .18), ('Metallic', 0)))
 
 # ---------- light ----------
 world = bpy.data.worlds.new('w'); scn.world = world; world.use_nodes = True; world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0
@@ -150,6 +153,7 @@ light('room', 'SPOT', (0, .55, 4.3), (0, .5, 0), 234, '#FFD9B0', .06, angle=58)
 light('room', 'SPOT', (0, -1.4, 3.4), (0, -.3, 0), 40, '#FFD9B0', .06, angle=110)
 for sx in (-1, 1): light('room', 'AREA', IN[sx] @ Vector((0, TOP - .13, -.06)), IN[sx] @ Vector((0, SZ, -.22)), 18.7, '#FFC78E', .42, .10, 150)        # hidden behind the top of the arch
 light('room', 'AREA', IN[1] @ Vector((0, SZ + 1.0, .75)), IN[1] @ Vector((0, SZ + .25, -.2)), .30, '#FFC78E', .3, .3, 55)                             # a trace on the tanpura's inlay
+light('room', 'AREA', IN[-1] @ Vector((.1, SZ + 1.5, .8)), IN[-1] @ Vector((0, SZ + .45, -.2)), .55, '#FFC78E', .3, .3, 60)                          # and on the swarmandal's lower half
 BLUE, e, yb, cz = '#3C58E8', .16, YS + .10, SZ + SH/2
 for z in (SZ + SH - e, SZ + e): light('back', 'AREA', (0, yb, z), (0, Y1, z), 7.8, BLUE, SW - .5, .05)
 for x in (-SW/2 + e, SW/2 - e): light('back', 'AREA', (x, yb, cz), (x, Y1, cz), 4.42, BLUE, .05, SH - .4)
@@ -197,8 +201,9 @@ if 'door' in ONLY:                                           # from the seat, le
     high = [o for o in scn.objects if o.type == 'LIGHT' and o.location.z > 5.2]; [bpy.data.objects.remove(o) for o in high]       # no hard edge half way up:
     light('back', 'AREA', (0, Y1 - 1.5, 6.2), (0, Y1, 6.2), 44, BLUE, 5.4, 4.6)                              # a wide soft glow, rising into the arch
     lit('room', 'back'); show(); cam = camera(SEAT, LOOK, LENS / .79); cam.data.sensor_fit = 'HORIZONTAL'; cam.data.shift_y = -.0476; shoot('door', w, h, SAMPLES)
-if 'alcove' in ONLY:                                         # part of the seat's view, three times finer; the numbers are CROP and SIZE in music/tanpura.js
-    r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = .745, .89, 1 - .66, 1 - .215; r.resolution_x, r.resolution_y = WIDTH, HEIGHT
+if 'alcove' in ONLY:                                         # part of the seat's view, three times finer; the numbers are CROP and SIZE in music/alcove.js
+    left = os.environ.get('SIDE') == 'left'; parts = harp if left else parts; left and open(f'{OUT}/left', 'w').close(); e0, e1 = (.11, .255) if left else (.745, .89)
+    r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = e0, e1, 1 - .66, 1 - .215; r.resolution_x, r.resolution_y = WIDTH, HEIGHT
     r.image_settings.color_mode = 'RGBA'; scn.camera = seat
     def part(name, samples, k):
         c.samples = samples; r.filepath = f'{OUT}/{name}.exr'; bpy.ops.render.render(write_still=True); i = bpy.data.images.load(r.filepath); i.colorspace_settings.name = 'Non-Color'

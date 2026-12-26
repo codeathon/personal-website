@@ -55,45 +55,47 @@ body.arriving .panel,body.arriving #bigplay{opacity:0;pointer-events:none}
 #show{right:20px;bottom:86px;padding:10px 12px;width:200px}
 #show label{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:14px;cursor:pointer}
 #show input{accent-color:var(--gold)}
-/* the tanpura (tanpura.js): its name on the wall behind it when pointed at, and its story up close. On phones, which have no room, it is
-   a button at the end of the page with the same words under it */
+/* the instruments (alcove.js): each one's name on the wall behind it when pointed at, and its story up close. On phones, which have no
+   room, they are buttons at the end of the page with the same words under them */
 #zoom{position:absolute;inset:0;transform-origin:0 0;transition:transform 1.5s cubic-bezier(.62,.02,.2,1)}
 #dark{position:absolute;inset:-200%;background:#000;opacity:0;transition:opacity 1.2s;pointer-events:none}
-#alcove{position:absolute;left:0;top:0;width:1114px;height:1923px;transform-origin:0 0;pointer-events:none}
-#alcove img{position:absolute;left:0;top:0;width:1114px;height:1923px;opacity:0;transition:opacity .3s,filter .8s}
-.named #alcove img{opacity:1}
-.named #alcove .wall{filter:brightness(.55)}
-.named.playing #alcove .cut{filter:brightness(.75)}
-.near #alcove .wall{filter:brightness(.62)!important}
-.near #alcove .cut{filter:brightness(1.35)!important}
+.alcove{position:absolute;left:0;top:0;width:1114px;height:1923px;transform-origin:0 0;pointer-events:none}
+.alcove img{position:absolute;left:0;top:0;width:1114px;height:1923px;opacity:0;transition:opacity .3s,filter .8s}
+.alcove.on img{opacity:1}
+.alcove.on .wall{filter:brightness(.55)}
+.playing .alcove.on .cut{filter:brightness(.75)}
+.near .alcove.on .wall{filter:brightness(.62)!important}
+.near .alcove.on .cut{filter:brightness(1.35)!important}
 /* the words: at rest only the name, cut faintly into the plaster (its upper edge in shadow, its lower edge catching the light); white
    when pointed at; and up close white in the cut */
 .words{position:absolute;left:0;top:0;width:1080px;height:1790px;transform-origin:0 0;color:#beb19a;text-align:center;font-family:"Iowan Old Style",Palatino,Georgia,serif}
 .words>div{position:absolute}
 .name{bottom:1566px;white-space:nowrap;transform-origin:50% 100%;transform:translateX(-50%) scale(1.2);transition:transform 1.4s cubic-bezier(.62,.02,.2,1),opacity 1.5s .4s;color:rgb(120 62 24/.34);--up:rgb(50 20 4/.36);--low:rgb(255 214 160/.42)}
+body:not(.near) #alcove-left .name{transform:translate(-50%,44px) scale(1.12)}      /* the longer name, clear of the arch's shadow */
 body.arriving .name{opacity:0}
-.named .name{color:#cfc2ab;--up:rgb(20 7 0/0);--low:rgb(255 214 160/0)}
-.near .name{--up:rgb(16 5 0/.9);--low:rgb(255 206 146/.3)}
+.on .name{color:#cfc2ab;--up:rgb(20 7 0/0);--low:rgb(255 214 160/0)}
+.near .on .name{--up:rgb(16 5 0/.9);--low:rgb(255 206 146/.3)}
 .name>*{text-shadow:0 -3px 2px var(--up),0 3px 2px var(--low);transition:color .6s,text-shadow .6s,opacity .5s}
-.near .name{transform:translate(-50%,58px) scale(1)}
+.near .on .name{transform:translate(-50%,58px) scale(1)}
 .name h2{margin:0;font:inherit;font-size:122px;line-height:122px}
 .name .hi{font:80px/98px "Kohinoor Devanagari","Devanagari Sangam MN","Nirmala UI","Noto Sans Devanagari",serif}
 .name .say{font:46px/58px "Avenir Next","Helvetica Neue",Helvetica,Arial,sans-serif;opacity:0}
-.named .name .say{opacity:.9}
-.near .name .more{opacity:0}
+.on .name .say{opacity:.9}
+.near .on .name .more{opacity:0}
 .words .col{font-size:42px;line-height:62px;text-shadow:0 -2px 1.4px rgb(16 5 0/.9),0 2px 1.4px rgb(255 206 146/.28);opacity:0;transition:opacity .4s}
-.words .col p{margin:0 0 62px}
+.words .col p{margin:0 0 62px;text-wrap:pretty}
 .words .col p:last-child{margin:0}
-.near .words .col{opacity:1;transition:opacity .9s .75s}
-.near .words .col+.col{transition-delay:1.05s}
-.near #dark{opacity:.86}
+.words .col p:only-child{text-wrap:balance}
+.near .on .words .col{opacity:1;transition:opacity .9s .75s}
+.near .on .words .col+.col{transition-delay:1.05s}
+.near #dark{opacity:.93}
 #sitebar{transition:opacity .6s,visibility .6s,transform .3s}
 .near .panel,.near #bigplay,.near #sitebar{opacity:0!important;visibility:hidden;transition:opacity .6s,visibility .6s}
 #back{position:fixed;right:20px;top:20px;z-index:9;border:1px solid var(--line);border-radius:18px;background:var(--glass);padding:7px 16px;font-size:14px;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
 .near #back{opacity:1;visibility:visible;transition:opacity .5s .9s,visibility 0s}
-#tanpura{position:fixed;border:0;padding:0;background:none;font-size:0;border-radius:40% 40% 6px 6px/22% 22% 6px 6px}
-#tanpuranote,body.full #tanpura,body.full #alcove,body.arriving #tanpura,body.near #tanpura{display:none}
-@media (prefers-reduced-motion:reduce){#zoom,.name,.name>*,#dark,.near .words .col,.near .words .col+.col,.near #back{transition:none}}
+.about{position:fixed;border:0;padding:0;background:none;font-size:0;border-radius:40% 40% 6px 6px/22% 22% 6px 6px}
+.note,body.full .about,body.full .alcove,body.arriving .about,body.near .about{display:none}
+@media (prefers-reduced-motion:reduce){#zoom,.name,.name>*,#dark,.near .on .words .col,.near .on .words .col+.col,.near #back{transition:none}}
 #loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--dim);background:#050406;transition:opacity .8s;z-index:5}
 /* full screen: the video fills the space above the notation, the notation runs the width of the screen above the bar */
 body.full{background:#000}
@@ -123,14 +125,14 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
   #roll{height:121px}
   #show{order:5}
   #mark{position:static;order:9;margin:14px 14px 0;text-align:right}
-  .panel.off,#tanpuranote.off{display:none}
-  #tanpura{position:static;order:6;align-self:center;margin-top:14px;padding:9px 16px;border:1px solid var(--line);border-radius:20px;background:none;opacity:1;font-size:15px}
-  #alcove,#dark,#back{display:none}
-  #tanpuranote{order:7;display:block;padding:13px 17px 15px;line-height:1.45}
-  #tanpuranote h2{margin:0 0 5px;font:500 20px/1.3 "Iowan Old Style",Palatino,Georgia,serif}
-  #tanpuranote [lang=hi]{font-family:"Kohinoor Devanagari","Devanagari Sangam MN","Nirmala UI","Noto Sans Devanagari",serif;font-size:19px;color:var(--gold);margin:0 .3em 0 .15em}
-  #tanpuranote small{font:14px "Avenir Next","Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--dim)}
-  #tanpuranote p{margin:0}
+  .panel.off,.note.off{display:none}
+  .about{position:static;order:6;align-self:center;margin-top:14px;padding:9px 16px;border:1px solid var(--line);border-radius:20px;background:none;opacity:1;font-size:15px}
+  .alcove,#dark,#back{display:none}
+  .note{order:6;display:block;padding:13px 17px 15px;line-height:1.45}
+  .note h2{margin:0 0 5px;font:500 20px/1.3 "Iowan Old Style",Palatino,Georgia,serif}
+  .note [lang=hi]{font-family:"Kohinoor Devanagari","Devanagari Sangam MN","Nirmala UI","Noto Sans Devanagari",serif;font-size:19px;color:var(--gold);margin:0 .3em 0 .15em}
+  .note small{font:14px "Avenir Next","Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--dim)}
+  .note p{margin:0}
   }
 .sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}   /* read by screen readers and search, not shown */
 </style>
@@ -147,12 +149,13 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
 <body>
 <div id="room"><div id="zoom">
   <img id="dim" alt="">
-  <img id="base" alt="A dark room with a blue curtain; in an alcove on the left the painting of Pt. Vasantrao Fulambrikar, in one on the right a tanpura">
+  <img id="base" alt="A dark room with a blue curtain; in an alcove on the left a swarmandal, in one on the right a tanpura">
   <canvas id="spill"></canvas>
   <video id="video" playsinline preload="metadata" aria-label="Raag Yaman, dhrupad, performed by Rohit Ainapure"></video>
   <button id="bigplay" type="button" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="currentColor"/></svg></button>
   <div id="dark"></div>
-  <div id="alcove"></div>
+  <div class="alcove" id="alcove"></div>
+  <div class="alcove" id="alcove-left"></div>
 </div></div>
 <h1 class="sr">Raag Yaman, dhrupad, sung by Rohit Ainapure</h1>
 <section id="notation" class="panel" aria-label="Live sargam notation">
@@ -172,8 +175,13 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
   <label><input type="checkbox" data-for="meend" checked> Meends</label>
 </section>
 <button id="back" type="button">Back to the room</button>
-<button id="tanpura" type="button">About the tanpura</button>
-<section id="tanpuranote" class="panel off">
+<button class="about" id="swarmandal" type="button">About the swarmandal</button>
+<section id="swarmandalnote" class="note panel off">
+  <h2>Swarmandal <span lang="hi">स्वरमंडल</span> <small>(swar-MUN-dal)</small></h2>
+  <p>This is my swarmandal. The name comes from swara, a note, and mandal, a circle. It is an autoharp with 36 strings, made by Samick in Korea. I tune the strings to the notes of the raga and brush across them as I sing. They ring on, so the raga stays in the air around the voice.</p>
+</section>
+<button class="about" id="tanpura" type="button">About the tanpura</button>
+<section id="tanpuranote" class="note panel off">
   <h2>Tanpura <span lang="hi">तानपूरा</span> <small>(taan-POO-raa)</small></h2>
   <p>This is my tanpura, handcrafted by skilled artisans in Miraj, Maharashtra, India where this craft thrives. The round base is made from gourd and the neck is made from red cedar. It has four strings. The first is tuned to Pa, Ma or Ni, depending on the raga. The middle two are almost always Sa and the last is Sa again, an octave lower. Together, their resonance creates an atmosphere that gives the artist and the listener an anchor.</p>
 </section>
@@ -181,7 +189,7 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
 
 <script type="module">
 import { arrive } from './arrive.js?v=4';
-import { alcove } from './tanpura.js?v=1';
+import { alcove, SWARMANDAL, TANPURA } from './alcove.js?v=1';
 import Hls from '../vendor/hls.min.js';   // .js, not .mjs: nginx serves .mjs as a download, and browsers then refuse the module
 
 /* The performance streams from the server as HLS: three video sizes and three audio mixes of the same length.
@@ -206,14 +214,15 @@ function homography(w, h, pts) {
   a = x1 - x0 + g * x1; b = x3 - x0 + hh * x3; c = x0; d = y1 - y0 + g * y1; e = y3 - y0 + hh * y3; f = y0;
   return `matrix3d(${a / w},${d / w},0,${g / w},${b / h},${e / h},0,${hh / h},0,0,1,0,${c},${f},0,1)`;
 }
-const wall = alcove({ box: $('alcove'), zoom: $('zoom'), back: $('back'), homography, onclose: () => { $('tanpura').focus({ preventScroll: true }); $('tanpura').blur(); } });
+const alcoves = [[SWARMANDAL, 'swarmandal', 'alcove-left', .1305], [TANPURA, 'tanpura', 'alcove', .7617]].map(([def, id, box, x]) => ({ id, x, button: $(id),      // x: where the button over it starts, across the room picture
+  wall: alcove(def, { box: $(box), zoom: $('zoom'), back: $('back'), homography, onclose: () => { $(id).focus({ preventScroll: true }); $(id).blur(); } }) }));
 const ZOOM = Math.min(2, Math.max(0, +new URLSearchParams(location.search).get('zoom') || 0));   // how close the seat is to the screen (?zoom=1 is the full room); 0: as close as keeps both alcoves in view
 function layout() {
   if (document.body.classList.contains('full')) {      // full screen: leave room under the video for the notation and the bar
     const top = $('notation').classList.contains('off') ? $('bar').getBoundingClientRect().top : $('notation').getBoundingClientRect().top;
     document.body.style.setProperty('--vh', Math.max(200, top - 10) + 'px'); return;
   }
-  if (!roomInfo || innerWidth <= 820 || innerWidth <= innerHeight) { video.style.transform = ''; $('notation').style.width = $('notation').style.left = ''; $('tanpura').removeAttribute('style'); wall.layout(null); return; }
+  if (!roomInfo || innerWidth <= 820 || innerWidth <= innerHeight) { video.style.transform = ''; $('notation').style.width = $('notation').style.left = ''; for (const a of alcoves) { a.button.removeAttribute('style'); a.wall.layout(null); } return; }
   const W = roomInfo.width, H = roomInfo.height, full = Math.max(innerWidth / W, innerHeight / H), mid = roomInfo.screen.reduce((a, [u]) => a + u / 4, 0);
   const wide = 2 * Math.max(mid - roomInfo.sides[0], roomInfo.sides[1] - mid) + .02, zoom = ZOOM || Math.min(1.2, Math.max(1, innerWidth / W / wide / full)), s = full * zoom;
   let ox = (innerWidth - W * s) / 2, oy = (innerHeight - H * s) * .35;              // keep more of the floor than the ceiling
@@ -230,9 +239,8 @@ function layout() {
   // the notation panel is a little wider than the screen, centred under it
   const n = $('notation'); n.style.width = Math.min(innerWidth - 40, Math.max(380, (br[0] - bl[0]) * 1.18)) + 'px';   // a little wider than the screen
   n.style.left = (bl[0] + br[0]) / 2 + 'px';
-  // the tanpura's alcove
-  const [x0, y0, x1, y1] = [.7617, .25, .8695, .6215].map((q, i) => i % 2 ? oy + q * H * s : ox + q * W * s), b = $('tanpura').style;
-  b.left = x0 + 'px'; b.top = y0 + 'px'; b.width = x1 - x0 + 'px'; b.height = y1 - y0 + 'px'; wall.layout(place);
+  // the alcoves
+  for (const a of alcoves) { const b = a.button.style; b.left = ox + a.x * W * s + 'px'; b.top = oy + .25 * H * s + 'px'; b.width = .1078 * W * s + 'px'; b.height = .3715 * H * s + 'px'; a.wall.layout(place); }
 }
 addEventListener('resize', layout);
 // the screen's light in the room follows the picture: the spill render, tinted by the video's average colour
@@ -321,7 +329,7 @@ $('full').onclick = () => {
   else video.webkitEnterFullscreen?.();
 };
 function fullChange() {
-  const on = !!(document.fullscreenElement || document.webkitFullscreenElement); if (on) wall.close(true);
+  const on = !!(document.fullscreenElement || document.webkitFullscreenElement); if (on) alcoves.forEach(a => a.wall.close(true));
   document.body.classList.toggle('full', on); $('full').setAttribute('aria-label', on ? 'Leave full screen' : 'Watch full screen');
   requestAnimationFrame(layout);
 }
@@ -332,14 +340,14 @@ addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' && e.target.
   if (e.key === 'ArrowLeft' && e.target === document.body) seekTo(clock() - 5); if (e.key === 'ArrowRight' && e.target === document.body) seekTo(clock() + 5);
   if (e.key === 'm' && A && !e.metaKey && !e.ctrlKey && !e.altKey) { const m = A.meends.find((q, i) => q.t0 - 1.5 > clock() + .3 && !(i && q.t0 - A.meends[i - 1].t1 < 1.5)); if (m) seekTo(m.t0 - 1.5); } });      // m: on to the next meend
 
-/* ---------- the tanpura ---------- */
-{ const b = $('tanpura'), small = () => innerWidth <= 820 || innerWidth <= innerHeight;
+/* ---------- the instruments ---------- */
+for (const { id, button: b, wall } of alcoves) { const small = () => innerWidth <= 820 || innerWidth <= innerHeight;
   b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !small()) wall.name(true); });
   b.addEventListener('pointerleave', () => { if (!wall.opened) wall.name(false); });
   b.addEventListener('focus', () => { if (!small() && b.matches(':focus-visible')) wall.name(true); });
   b.addEventListener('blur', () => { if (!wall.opened) wall.name(false); });
   b.addEventListener('mousedown', e => e.preventDefault());                                   // the keys stay with the player
-  b.addEventListener('click', e => { if (small()) { const off = $('tanpuranote').classList.toggle('off'); b.setAttribute('aria-expanded', !off); return; } e.stopPropagation(); wall.open(e.detail === 0); }); }
+  b.addEventListener('click', e => { if (small()) { const off = $(id + 'note').classList.toggle('off'); b.setAttribute('aria-expanded', !off); return; } e.stopPropagation(); wall.open(e.detail === 0); }); }
 
 /* ---------- what to show ---------- */
 const show = { notation: true, meend: true };
