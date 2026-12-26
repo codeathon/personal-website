@@ -31,12 +31,11 @@ body.arriving .panel,body.arriving #bigplay{opacity:0;pointer-events:none}
 #bigplay.gone{opacity:0;pointer-events:none}
 .panel{position:fixed;background:var(--glass);backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px) saturate(1.2);border:1px solid var(--line);border-radius:14px;transition:opacity .35s}
 .panel.off{opacity:0;pointer-events:none}
-/* bottom: phrase trail, sargam roll, spectrum ribbon, and the controls */
+/* bottom: phrase trail, sargam roll, and the controls */
 #notation{left:50%;bottom:82px;transform:translateX(-50%);width:min(820px,calc(100vw - 40px));padding:4px 10px 6px}
 #phrase{height:20px;font:500 15px/20px "Iowan Old Style",Palatino,Georgia,serif;white-space:nowrap;overflow:hidden;display:flex;justify-content:flex-end;mask-image:linear-gradient(90deg,transparent,#000 22%)}
 #phrase span{margin-right:.55em;transition:opacity .3s}
 #roll{display:block;width:100%;height:78px}
-#spec{display:block;width:100%;height:16px;margin-top:3px;border-radius:4px}
 #bar{left:50%;bottom:18px;transform:translateX(-50%);width:min(1080px,calc(100vw - 40px));height:56px;display:flex;align-items:center;gap:12px;padding:0 10px}
 #play{width:38px;height:38px;border-radius:50%;border:0;background:var(--ink);color:#2a1a10;display:grid;place-items:center;flex:none}
 #play svg{width:16px;height:16px}
@@ -63,7 +62,6 @@ body.full #video{transform:none!important;width:100vw;height:var(--vh,70vh);obje
 body.full #bigplay{left:50%!important;top:calc(var(--vh,70vh)/2)!important}
 body.full #notation{left:12px!important;right:12px;width:auto!important;transform:none;bottom:82px;background:rgb(10 6 4/.72)}
 body.full #roll{height:104px}
-body.full #spec{height:22px}
 body.full #phrase{height:24px;font-size:17px;line-height:24px}
 body.full #bar{width:calc(100vw - 24px);bottom:14px}
 /* small screens: the video at the top, the notation under it, no room */
@@ -107,7 +105,6 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
 <section id="notation" class="panel" aria-label="Live sargam notation">
   <div id="phrase"></div>
   <canvas id="roll"></canvas>
-  <canvas id="spec"></canvas>
 </section>
 <div id="bar" class="panel" role="group" aria-label="Player">
   <button id="play" type="button" aria-label="Play"><svg viewBox="0 0 24 24"><path id="playicon" d="M6 4l14 8-14 8z" fill="currentColor"/></svg></button>
@@ -119,7 +116,6 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
 </div>
 <section id="show" class="panel off" aria-label="What to show">
   <label><input type="checkbox" data-for="notation" checked> Sargam and phrases</label>
-  <label><input type="checkbox" data-for="spec" checked> Voice spectrum</label>
   <label><input type="checkbox" data-for="meend" checked> Meend markers</label>
 </section>
 <div id="loading">Lighting the lamps…</div>
@@ -129,7 +125,7 @@ import { arrive } from './arrive.js?v=3';
 import Hls from '../vendor/hls.min.js';   // .js, not .mjs: nginx serves .mjs as a download, and browsers then refuse the module
 
 /* The performance streams from the server as HLS: three video sizes and three audio mixes of the same length.
-   Everything shown around it (pitch, notes, meends, spectrum) was worked out once from the vocal mix
+   Everything shown around it (pitch, notes, meends) was worked out once from the vocal mix
    (tools/music/analyse.py) and is drawn from the video's own clock, so it stays in step whatever the mix or seek. */
 const MEDIA = '/media/music/yaman-dhrupad/';
 const ROOM = './room/';                              // the room, rendered in Blender (tools/blender/music_room.py)
@@ -272,17 +268,16 @@ addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' && e.target.
   if (e.key === 'ArrowLeft' && e.target === document.body) seekTo(clock() - 5); if (e.key === 'ArrowRight' && e.target === document.body) seekTo(clock() + 5); });
 
 /* ---------- what to show ---------- */
-const show = { notation: true, spec: true, meend: true };
+const show = { notation: true, meend: true };
 $('showbtn').onclick = () => { const on = $('show').classList.toggle('off'); $('showbtn').setAttribute('aria-expanded', !on); };
 for (const cb of document.querySelectorAll('#show input')) cb.onchange = () => {
   show[cb.dataset.for] = cb.checked;
-  if (cb.dataset.for === 'spec') $('spec').style.display = cb.checked ? '' : 'none';
-  else if (cb.dataset.for !== 'meend') $(cb.dataset.for).classList.toggle('off', !cb.checked);
+  if (cb.dataset.for !== 'meend') $(cb.dataset.for).classList.toggle('off', !cb.checked);
   requestAnimationFrame(layout);
 };
 
 /* ---------- the analysis ---------- */
-let A = null, PITCH = null, SPEC = [];
+let A = null, PITCH = null;
 const OCT_MARK = o => o < 0 ? '\u0323'.repeat(-o) : o > 0 ? '\u0307'.repeat(o) : '';   // a dot below (lower octave) or above (upper)
 const noteName = (sw, o) => { const n = A.swaras.display[sw]; return n[0] + OCT_MARK(o) + n.slice(1); };
 async function loadAnalysis() {
@@ -290,17 +285,10 @@ async function loadAnalysis() {
   PITCH = new Int16Array(await (await fetch(MEDIA + 'analysis/' + a.pitch.file)).arrayBuffer());
   A = a;                                            // drawing starts once the pitch is in
   // how long each note has been held by any moment: cumulative time per swara (all octaves) from the note list
-  // the spectrum ribbon tiles, coloured once with a warm palette
-  SPEC = await Promise.all(a.spectrogram.tiles.map(name => new Promise(res => { const im = new Image(); im.onload = () => {
-    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
-    const d = x.getImageData(0, 0, c.width, c.height);
-    for (let i = 0; i < d.data.length; i += 4) { const v = d.data[i] / 255;
-      d.data[i] = 255 * Math.min(1, v * 1.6); d.data[i + 1] = 255 * Math.pow(v, 1.6) * .82; d.data[i + 2] = 255 * Math.pow(v, 3.5) * .55; d.data[i + 3] = 255; }
-    x.putImageData(d, 0, 0); res(c); }; im.onerror = () => res(null); im.src = MEDIA + 'analysis/' + name; })));
 }
 
 /* ---------- drawing ---------- */
-const roll = $('roll'), rctx = roll.getContext('2d'), specC = $('spec'), spctx = specC.getContext('2d');
+const roll = $('roll'), rctx = roll.getContext('2d');
 let PAST = 6, FUTURE = 2.5, LO = -700, HI = 700, centre = 0;                          // the roll: seconds behind and ahead, cents shown
 function fit(c) { const r = c.getBoundingClientRect(), d = Math.min(devicePixelRatio, 2);
   if (c.width !== Math.round(r.width * d) || c.height !== Math.round(r.height * d)) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); } return d; }
@@ -360,19 +348,6 @@ function drawRoll(t) {
   rctx.fillStyle = 'rgb(243 231 211/.5)'; rctx.fillRect(x0, 0, 1 * d, H);
   const c = pitchAt(t); if (c !== null) { rctx.fillStyle = '#fff'; rctx.beginPath(); rctx.arc(x0, Y(c), 4.5 * d, 0, 7); rctx.fill(); }
 }
-function drawSpec(t) {
-  if (!show.spec || !SPEC.length) return;
-  const d = fit(specC), W = specC.width, H = specC.height, fps = A.spectrogram.fps, TC = A.spectrogram.tile_cols;
-  spctx.clearRect(0, 0, W, H); spctx.fillStyle = '#000'; spctx.fillRect(44 * d, 0, W - 44 * d, H);
-  const G = 44 * d, c0 = (t - PAST) * fps, c1 = (t + FUTURE) * fps, px = (W - G) / (c1 - c0);
-  for (let k = Math.max(0, Math.floor(c0 / TC)); k <= Math.floor(c1 / TC) && k < SPEC.length; k++) {
-    const im = SPEC[k]; if (!im) continue; const a = Math.max(c0, k * TC), b = Math.min(c1, k * TC + im.width);
-    if (b > a) spctx.drawImage(im, a - k * TC, 0, b - a, im.height, G + (a - c0) * px, 0, (b - a) * px, H);
-  }
-  spctx.fillStyle = 'rgb(243 231 211/.55)'; spctx.font = `${10 * d}px "Avenir Next", Helvetica, sans-serif`; spctx.textBaseline = 'middle'; spctx.fillText('voice', 4 * d, H / 2);
-  const x0 = G + (W - G) * PAST / (PAST + FUTURE); spctx.fillStyle = 'rgb(0 0 0/.45)'; spctx.fillRect(x0, 0, W - x0, H);
-  spctx.fillStyle = 'rgb(243 231 211/.6)'; spctx.fillRect(x0, 0, d, H);
-}
 let lastPhraseKey = '';
 function drawPhrase(t) {
   const N = A.notes; let k = currentNote(t)?.i; if (k === undefined) { k = N.findIndex(n => n[0] > t) - 1; if (k < -1) k = N.length - 1; }
@@ -390,7 +365,7 @@ function frame(now) {
   $('time').textContent = `${fmt(t)} / ${fmt(video.duration || A?.duration || 0)}`;
   if (A) {
     const ta = t - (A.offset || 0);
-    if (show.notation) { drawRoll(ta); drawPhrase(ta); drawSpec(ta); }
+    if (show.notation) { drawRoll(ta); drawPhrase(ta); }
   }
   if (now - lastTint > 80) { tint(); lastTint = now; }
 }
