@@ -78,18 +78,17 @@ body.arriving .panel,body.arriving #bigplay{opacity:0;pointer-events:none}
 .words{position:absolute;left:0;top:0;width:1080px;height:1790px;transform-origin:0 0;color:#beb19a;text-align:center;font-family:"Iowan Old Style",Palatino,Georgia,serif}
 .words>div{position:absolute}
 .name{bottom:1566px;white-space:nowrap;transform-origin:50% 100%;transform:translateX(-50%) scale(1.2);transition:transform 1.4s cubic-bezier(.62,.02,.2,1),opacity 1.5s .4s;color:rgb(120 62 24/.34);--up:rgb(50 20 4/.36);--low:rgb(255 214 160/.42)}
-body:not(.near) #alcove-left .name{transform:translate(-50%,44px) scale(1.12)}      /* the longer name, clear of the arch's shadow */
+body:not(.near) .name{transform:translate(-50%,12px) scale(1.12)}      /* clear of the arch's shadow, both names at the same height */
 #alcove-left,#alcove{transition:opacity 1.2s .5s}      /* the names show in the lamps' light */
 .off-left #alcove-left,.off-right #alcove{opacity:0;transition:none}
 .on .name{color:#cfc2ab;--up:rgb(20 7 0/0);--low:rgb(255 214 160/0)}
 .near .on .name{--up:rgb(16 5 0/.9);--low:rgb(255 206 146/.3)}
 .name>*{text-shadow:0 -3px 2px var(--up),0 3px 2px var(--low);transition:color .6s,text-shadow .6s,opacity .5s}
-.near .on .name{transform:translate(-50%,58px) scale(1)}
+.near .on .name{transform:translate(-50%,0) scale(1)}
 .name h2{margin:0;font:inherit;font-size:122px;line-height:122px}
 .name .hi{font:80px/98px "Kohinoor Devanagari","Devanagari Sangam MN","Nirmala UI","Noto Sans Devanagari",serif}
 .name .say{font:46px/58px "Avenir Next","Helvetica Neue",Helvetica,Arial,sans-serif;opacity:0}
 .on .name .say{opacity:.9}
-.near .on .name .more{opacity:0}
 .words .col{font-size:42px;line-height:62px;text-shadow:0 -2px 1.4px rgb(16 5 0/.9),0 2px 1.4px rgb(255 206 146/.28);opacity:0;transition:opacity .4s}
 .words .col p{margin:0 0 62px;text-wrap:pretty}
 .words .col p:last-child{margin:0}
@@ -199,7 +198,7 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
 
 <script type="module">
 import { arrive } from './arrive.js?v=5';
-import { alcove, SWARMANDAL, TANPURA } from './alcove.js?v=1';
+import { alcove, SWARMANDAL, TANPURA } from './alcove.js?v=2';
 import Hls from '../vendor/hls.min.js';   // .js, not .mjs: nginx serves .mjs as a download, and browsers then refuse the module
 
 /* The performance streams from the server as HLS: three video sizes and three audio mixes of the same length.
