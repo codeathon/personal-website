@@ -85,8 +85,7 @@ Their photos are named after the camera file (`DSC02268-1600.jpg`, `DSC02268-lar
 A dark room rendered in Blender, with a deep blue curtain, a carpet, an alcove with the painting of Pt. Vasantrao Fulambrikar and one
 with a tanpura, and the performance playing on the screen at the front. The view arrives from high above the carpet and comes down into the seat (`arrive.js`). Around it,
 drawn from the video's own clock so they stay in step: the pitch of the voice against the notes of the raga (live
-sargam), meends marked as they happen, the last phrase written out in sargam,
-and a spectrum ribbon of the voice. The audio mix can be switched while it plays.
+sargam), meends written over it as labelled pen strokes as they are sung (`music/meends.json`, made by `tools/music/meends.py` from the pitch; press `m` to jump to the next one), and the last phrase written out in sargam. The audio mix can be switched while it plays.
 
 - `music/index.html`: the page; `music/arrive.js`: the way down into the seat, in plain WebGL (skipped on phones held upright and for visitors who prefer less motion)
 - `music/room/`: the room, made by `tools/blender/tanpura_inlay.py`, `rug.py`, `music_room.py` and `music_room_mix.py`: base.jpg (as you find it), dim.jpg (while the music plays), spill.jpg (the screen's light), floor.jpg and curtain.jpg (for arrive.js) and room.json (where everything is)
