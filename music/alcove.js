@@ -20,7 +20,7 @@ export function alcove(def, { box, zoom, back, homography, onclose }) {
   const dir = new URL('./room/', import.meta.url), cols = def.cols.map(c => c.map(x));
   const col = ([a, b], text) => `<div class="col" style="left:${a}px;width:${b - a}px;top:${def.top}px${def.line ? `;line-height:${def.line}px` : ''}">${text.map(p => `<p>${p}</p>`).join('')}</div>`;
   box.innerHTML = `<img class="wall" alt=""><div class="words" lang="en">
-    <div class="name" style="left:${x(def.name)}px"><h2>${def.title[0]}</h2><div class="hi" lang="hi">${def.title[1]}</div><div class="say">${def.title[2]}</div><div class="say more">Click for more</div></div>
+    <div class="name" style="left:${x(def.name)}px"><h2>${def.title[0]}</h2><div class="hi" lang="hi">${def.title[1]}</div><div class="say">${def.title[2]}</div></div>
     ${cols.map((c, i) => col(c, def.text[i])).join('')}
   </div><img class="cut" alt="">`;
   const [wall, cut] = box.querySelectorAll('img'), words = box.querySelector('.words'), [A, B] = box.querySelectorAll('.col');
