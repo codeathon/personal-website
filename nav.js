@@ -2,7 +2,7 @@
    It stays hidden, slides in when the pointer moves (or on a tap, or a Tab key), and leaves again shortly after.
    It has no colour of its own: it softens what is behind it. A page sets --bar on <html> to the colour there, and the text turns dark or light to suit. */
 {
-  const PAGES = [['Home', '/'], ['Gallery', '/gallery/'], ['Music', '/music/'], ['Adventure Journal', null]];      // null: not built yet, shown dimmed
+  const PAGES = [['Home', '/'], ['Gallery', '/gallery/'], ['Music', '/music/'], ['Adventure Journal', '/journal/']];      // null: not built yet, shown dimmed
   const STAY = 700, FIRST = 1600;                    // how long it stays after the pointer stops, and when the page opens (ms)
   const css = document.createElement('style');
   css.textContent = `

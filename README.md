@@ -17,6 +17,7 @@ No build step. The gallery loads three.js and its addons from `vendor/`.
 - `nav.js`: the bar on every page; add pages to `PAGES`
 - `favicon.ico`, `icons/`, `site.webmanifest`: the alpaca, used for the tab, phone home screens and link previews
 - `gallery/`, `music/`: see below
+- `journal/`: the Adventure Journal, a "Coming soon" page for now: one photograph, `/photos/coming-soon/ride-1616.jpg`, on the server like the others
 - `photos/`: **not in git.** Each photo at full size (`NN-large.jpg`) and 1600 px (`NN-1600.jpg`). On the server they live in `/var/www/media/photos/` and nginx serves them at `/photos/`. Locally, keep them in `photos/` next to `index.html` (ignored by git).
 - `models/bench/`, `textures/wall/`: sources for baking gallery room 1 (the pages don't load them)
 - `vendor/`: three.js and addons
@@ -34,7 +35,9 @@ rsync -avh --progress photos/ ubuntu@SERVER_IP:/var/www/media/photos/
 To render the courtyard again (Blender 5.3 as a Python module; about 15 minutes a picture on 2 CPU cores):
 
 ```bash
-PHOTO=photos/11-1600.jpg SCREEN=frame.jpg python tools/blender/courtyard.py home wide    # then the same with: tall
+# the music room as seen through its doorway (needs the textures, see music_room.py)
+ONLY=door SCREEN=frame.jpg PORTRAIT=painting.jpg python tools/blender/music_room.py /tmp/door 1050 128 && python tools/blender/music_room_mix.py /tmp/door
+PHOTO=photos/11-1600.jpg ROOM=/tmp/door/door.jpg JOURNAL=ride.jpg python tools/blender/courtyard.py home wide    # then the same with: tall
 ```
 
 ### Protecting the media
