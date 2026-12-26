@@ -80,10 +80,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const PHOTOS = new URL('../photos/', location.href).href;            // NN-1600.jpg / DSC02268-1600.jpg and -large.jpg, served from the server
 const DIRS = ['', 'rooms/beach/', 'rooms/moss/', 'rooms/graphite/', 'rooms/trailhead/'];   // room 1's files sit in gallery/ itself
 const TITLES = ['Small in a big place', 'Pacific edge', 'Water and forest', 'City lines', 'Out there'];
-const ROOM1_SET = ['11', '01', '10', '02', '2479', '03', '04', '05', '06', '08'];          // room 1: one photo per slot, in print order
+const ROOM1_SET = ['11', '01', '10', '02', '2479', 'DSC03876', '04', '05', '06', '08'];          // room 1: one photo per slot, in print order
 const ALT = { '11': 'A bison grazing in golden grass below snowy mountains', '01': 'Rohit with his bike beside two mountain goats',
   '10': 'The Golden Gate Bridge above a seawall and breaking waves', '02': 'Sailboats on the bay with the city behind',
-  '2479': 'Sea stacks in the surf on the Oregon coast', '03': 'Two cyclists on a dirt road above a canyon', '04': 'A sunset over the ocean',
+  '2479': 'Sea stacks in the surf on the Oregon coast', 'DSC03876': 'Two cyclists climbing a mountain road, seen from above', '04': 'A sunset over the ocean',
   '05': 'A cyclist racing past a blur of city lights', '06': 'A small boat on a wide river under big clouds', '08': 'A lone fisherman casting into the surf' };
 const q = new URLSearchParams(location.search);
 const N = DIRS.length, wrap = i => ((i % N) + N) % N;
