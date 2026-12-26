@@ -20,6 +20,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #room{background:#000}
 #base{transition:opacity 1.6s ease-in-out}
 body.playing #base{opacity:0;transition-duration:3s}
+/* the lamps in the alcoves come on one after the other once the view has arrived: until then each half of the room is covered by the same
+   picture with its lamp off */
+.unlit{opacity:0;transition:opacity 1.5s cubic-bezier(.25,.6,.3,1)}
+#unlit-left{-webkit-mask-image:linear-gradient(90deg,#000 44%,transparent 56%);mask-image:linear-gradient(90deg,#000 44%,transparent 56%)}
+#unlit-right{-webkit-mask-image:linear-gradient(270deg,#000 44%,transparent 56%);mask-image:linear-gradient(270deg,#000 44%,transparent 56%)}
+body.off-left #unlit-left,body.off-right #unlit-right{opacity:1;transition:none}
+.off-left #swarmandal,.off-right #tanpura{pointer-events:none}
 /* arriving: the view comes down from above into the seat (arrive.js), and the controls wait until it is there */
 #arrive{position:absolute;inset:0;width:100%;height:100%;transition:opacity .6s}
 #skip{position:fixed;right:20px;bottom:22px;z-index:3;border:1px solid var(--line);border-radius:18px;background:var(--glass);padding:7px 16px;font-size:14px}
@@ -72,7 +79,8 @@ body.arriving .panel,body.arriving #bigplay{opacity:0;pointer-events:none}
 .words>div{position:absolute}
 .name{bottom:1566px;white-space:nowrap;transform-origin:50% 100%;transform:translateX(-50%) scale(1.2);transition:transform 1.4s cubic-bezier(.62,.02,.2,1),opacity 1.5s .4s;color:rgb(120 62 24/.34);--up:rgb(50 20 4/.36);--low:rgb(255 214 160/.42)}
 body:not(.near) #alcove-left .name{transform:translate(-50%,44px) scale(1.12)}      /* the longer name, clear of the arch's shadow */
-body.arriving .name{opacity:0}
+#alcove-left,#alcove{transition:opacity 1.2s .5s}      /* the names show in the lamps' light */
+.off-left #alcove-left,.off-right #alcove{opacity:0;transition:none}
 .on .name{color:#cfc2ab;--up:rgb(20 7 0/0);--low:rgb(255 214 160/0)}
 .near .on .name{--up:rgb(16 5 0/.9);--low:rgb(255 206 146/.3)}
 .name>*{text-shadow:0 -3px 2px var(--up),0 3px 2px var(--low);transition:color .6s,text-shadow .6s,opacity .5s}
@@ -150,6 +158,8 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
 <div id="room"><div id="zoom">
   <img id="dim" alt="">
   <img id="base" alt="A dark room with a blue curtain; in an alcove on the left a swarmandal, in one on the right a tanpura">
+  <img class="unlit" id="unlit-left" alt="">
+  <img class="unlit" id="unlit-right" alt="">
   <canvas id="spill"></canvas>
   <video id="video" playsinline preload="metadata" aria-label="Raag Yaman, dhrupad, performed by Rohit Ainapure"></video>
   <button id="bigplay" type="button" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="currentColor"/></svg></button>
@@ -188,7 +198,7 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
 <div id="loading">Lighting the lamps…</div>
 
 <script type="module">
-import { arrive } from './arrive.js?v=4';
+import { arrive } from './arrive.js?v=5';
 import { alcove, SWARMANDAL, TANPURA } from './alcove.js?v=1';
 import Hls from '../vendor/hls.min.js';   // .js, not .mjs: nginx serves .mjs as a download, and browsers then refuse the module
 
@@ -203,7 +213,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- the room and its screen ---------- */
 let roomInfo = null, place = null, spillImg = new Image();
-const base = $('base'), dim = $('dim'), spill = $('spill'), sctx = spill.getContext('2d');
+const base = $('base'), dim = $('dim'), unlit = [$('unlit-left'), $('unlit-right')], spill = $('spill'), sctx = spill.getContext('2d');
 // a projective transform taking the video element's rectangle onto the four screen corners in the picture
 function homography(w, h, pts) {
   const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = pts;                    // top-left, top-right, bottom-right, bottom-left
@@ -232,7 +242,7 @@ function layout() {
     oy = Math.min(0, Math.max(innerHeight - H * s, innerHeight * .4 - sc[1] * H * s));
   }
   place = { W, H, s, ox, oy };
-  for (const el of [base, dim, spill]) { el.style.width = W + 'px'; el.style.height = H + 'px'; el.style.transform = `translate(${ox}px,${oy}px) scale(${s})`; }
+  for (const el of [base, dim, ...unlit, spill]) { el.style.width = W + 'px'; el.style.height = H + 'px'; el.style.transform = `translate(${ox}px,${oy}px) scale(${s})`; }
   const [bl, br, tr, tl] = roomInfo.screen.map(([u, v]) => [ox + u * W * s, oy + v * H * s]);
   if (!document.body.classList.contains('arriving')) video.style.transform = homography(1920, 1080, [tl, tr, br, bl]);
   const bp = $('bigplay'); bp.style.left = (tl[0] + br[0]) / 2 + 'px'; bp.style.top = (tl[1] + br[1]) / 2 + 'px';
@@ -512,9 +522,9 @@ async function open() {
   // come down into the seat, unless there is no room on this screen or the visitor prefers less motion
   let way = null;
   if (place && !reduce && !document.body.classList.contains('full')) {
-    const c = document.createElement('canvas'); c.id = 'arrive'; spill.after(c); document.body.classList.add('arriving');
-    way = await arrive({ canvas: c, video, room: info.room, src, place: () => place }).catch(e => { console.warn('arrive', e); return null; });
-    if (!way) { c.remove(); document.body.classList.remove('arriving'); layout(); }
+    const c = document.createElement('canvas'); c.id = 'arrive'; spill.after(c); document.body.classList.add('arriving', 'off-left', 'off-right'); for (const i of unlit) i.src = src('unlit.jpg');
+    way = await arrive({ canvas: c, video, room: info.room, src, place: () => place, glow: () => glow }).catch(e => { console.warn('arrive', e); return null; });
+    if (!way) { c.remove(); document.body.classList.remove('arriving', 'off-left', 'off-right'); layout(); }
   }
   await pic; ready(); if (!way) return;
   const b = document.createElement('button'); b.id = 'skip'; b.type = 'button'; b.textContent = 'Skip'; document.body.append(b);
@@ -525,8 +535,9 @@ async function open() {
   b.remove(); $('room').removeEventListener('click', skip, true); removeEventListener('keydown', key, true); video.removeEventListener('play', skip); removeEventListener('resize', small);
   document.body.classList.remove('arriving'); layout();
   $('arrive').style.opacity = 0; setTimeout(() => way.free(), 700);        // the same view underneath, finished
+  setTimeout(() => document.body.classList.remove('off-left'), 900); setTimeout(() => document.body.classList.remove('off-right'), 1900);      // a breath, then one lamp, then the other
 }
-open().catch(e => { console.warn('room', e); document.body.classList.remove('arriving'); $('loading')?.remove(); window.READY = true; });
+open().catch(e => { console.warn('room', e); document.body.classList.remove('arriving', 'off-left', 'off-right'); $('loading')?.remove(); window.READY = true; });
 loadAnalysis().catch(e => console.warn('analysis', e));
 syncButtons(); requestAnimationFrame(frame);
 window.video = video; window.hls = hls;
