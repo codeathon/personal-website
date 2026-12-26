@@ -83,7 +83,7 @@ Their photos are named after the camera file (`DSC02268-1600.jpg`, `DSC02268-lar
 ## Music (`/music/`)
 
 A dark room rendered in Blender, with a deep blue curtain, a carpet, an alcove with the painting of Pt. Vasantrao Fulambrikar and one
-with a tanpura, and the performance playing on the screen at the front. The view arrives from high above the carpet and comes down into the seat (`arrive.js`). Around it,
+with a tanpura, and the performance playing on the screen at the front. The view arrives from high up at the left, in the manner of the gallery, and comes down into the seat (`arrive.js`). Around it,
 drawn from the video's own clock so they stay in step: the pitch of the voice against the notes of the raga (live
 sargam), meends written over it as labelled pen strokes as they are sung (`music/meends.json`, made by `tools/music/meends.py` from the pitch; press `m` to jump to the next one), and the last phrase written out in sargam. The audio mix can be switched while it plays.
 
