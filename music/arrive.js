@@ -37,7 +37,7 @@ export async function arrive({ canvas, video, room, src, place, seconds = 7 }) {
     ...quad([BL[0] - e, y, BL[2] - e], [BR[0] + e, y, BR[2] - e], [TR[0] + e, y, TR[2] + e], [TL[0] - e, y, TL[2] + e]), ...room.walls.flatMap(w => quad(...w))];
 
   // the way down: a curve from high above, back past the seat, then gently forward into it; the eye moves from the carpet to the screen
-  const A = [0, -.7, 8.8], B = [0, -1.3, 5.2], C = [.3, -4.5, 1.9], D = room.seat, from = [0, .1, 0];
+  const A = [0, -.7, 8.8], B = [0, -1.3, 5.2], C = [0, -4.5, 2], D = room.seat, from = [0, .1, 0];
   const at = t => mix(mix(mix(A, B, t), mix(B, C, t), t), mix(mix(B, C, t), mix(C, D, t), t), t);
   const frame = (eye, look) => {
     const f = sub(look, eye), n = Math.hypot(...f), fwd = f.map(v => v / n);

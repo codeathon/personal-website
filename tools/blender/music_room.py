@@ -172,7 +172,7 @@ def camera(at, to, lens=None, ortho=None):
     if ortho: d.type = 'ORTHO'; d.ortho_scale = ortho
     else: d.lens = lens; d.sensor_width = 36
     return o
-SEAT, LOOK, LENS = (.3, -3.05, 1.1), (0, Y1, 1.34), 17      # sitting on the carpet near the back
+SEAT, LOOK, LENS = (0, -3.05, 1.34), (0, Y1, 1.34), 17      # on the carpet, straight in front of the screen and looking level, so the screen is a true rectangle
 FLOOR, CURTAIN = (-5.5, 5.5, -5.2, 3.3), (-3.2, 3.2, 0, 5.4)
 from bpy_extras.object_utils import world_to_camera_view
 HEIGHT = WIDTH * 9 // 16; r.resolution_x, r.resolution_y = WIDTH, HEIGHT; seat = camera(SEAT, LOOK, LENS); bpy.context.view_layer.update()
