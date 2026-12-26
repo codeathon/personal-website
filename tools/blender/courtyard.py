@@ -2,7 +2,7 @@
 # Run:  PHOTO=bison.jpg ROOM=door.jpg JOURNAL=ride.jpg python courtyard.py OUTDIR wide|tall [WIDTH] [SAMPLES]
 #   wide (16:9) for computers; tall (9:16) for phones, with a longer lens and no signs (the page writes the names there).
 #   PHOTO hangs in the gallery doorway, ROOM is the music room seen through its door:
-#   ONLY=door SCREEN=frame.jpg PORTRAIT=painting.jpg python music_room.py DIR 1050;  python music_room_mix.py DIR   (writes DIR/door.jpg)
+#   ONLY=door SCREEN=frame.jpg python music_room.py DIR 1050;  python music_room_mix.py DIR   (writes DIR/door.jpg)
 #   None of them is kept in git.
 # Writes OUTDIR/courtyard-SHAPE.jpg and .json (where the doors and the flames land in the picture).
 import bpy, bmesh, math, sys, os, json
