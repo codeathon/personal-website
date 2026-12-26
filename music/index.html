@@ -212,7 +212,7 @@ function openStream(mix = null, at = 0, play = false) {
     if (d.type === Hls.ErrorTypes.MEDIA_ERROR) h.recoverMediaError(); else if (d.type === Hls.ErrorTypes.NETWORK_ERROR) h.startLoad(); });
   // keep the buttons honest about which mix is actually playing
   h.on(Hls.Events.AUDIO_TRACK_SWITCHED, (_, d) => MIXES.forEach(b => b.setAttribute('aria-pressed', b.textContent === d.name)));
-  h.loadSource(MEDIA + 'master.m3u8'); h.attachMedia(video);
+  h.loadSource(MEDIA + 'master.m3u8?v=2'); h.attachMedia(video);
   if (play) video.play().catch(() => {});             // still inside the visitor's click, so the browser allows it
 }
 function switchMix(i) {
@@ -235,7 +235,7 @@ function seekTo(t) {
 if (Hls.isSupported()) {
   openStream();
 } else if (video.canPlayType('application/vnd.apple.mpegurl')) {          // iPhone Safari: its own HLS player
-  video.src = MEDIA + 'master.m3u8';
+  video.src = MEDIA + 'master.m3u8?v=2';
   video.addEventListener('loadedmetadata', () => { const at = video.audioTracks; if (!at) return;
     setupMixes([...at].map(t => t.label || 'Mix'), [...at].findIndex(t => t.enabled), i => { [...at].forEach((t, j) => t.enabled = j === i); }); });
 }
@@ -284,7 +284,7 @@ let A = null, PITCH = null;
 const OCT_MARK = o => o < 0 ? '\u0323'.repeat(-o) : o > 0 ? '\u0307'.repeat(o) : '';   // a dot below (lower octave) or above (upper)
 const noteName = (sw, o) => { const n = A.swaras.display[sw]; return n[0] + OCT_MARK(o) + n.slice(1); };
 async function loadAnalysis() {
-  const a = await (await fetch(MEDIA + 'analysis/analysis.json')).json();
+  const a = await (await fetch(MEDIA + 'analysis/analysis.json?v=2')).json();
   PITCH = new Int16Array(await (await fetch(MEDIA + 'analysis/' + a.pitch.file)).arrayBuffer());
   a.meends = await fetch('meends.json?v=2').then(r => r.json()).then(j => j.meends).catch(() => a.meends);      // found by tools/music/meends.py
   A = a;                                            // drawing starts once the pitch is in

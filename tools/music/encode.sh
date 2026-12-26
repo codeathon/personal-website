@@ -2,11 +2,13 @@
 # Turn a performance into the streaming files the /music page plays (HLS, fMP4):
 #   three video sizes (1080p, 720p, 480p, all 2 s keyframes, graded with grade.cube) and one AAC track per audio mix.
 # Usage: encode.sh VIDEO OUTDIR "Name:mix.wav:offset" ["Name:mix.wav:offset" ...]
-#   offset = seconds to trim from the start of the mix so it lines up with the video (align with analyse.py's notes)
+#   offset = seconds to trim from the start of the mix so it lines up with the video (from align.py)
+#   Browsers show the first picture of these files at 0.067 s (two frames, for the B-frames), whatever ffprobe says, and AAC adds
+#   0.023 s of its own, so the sound should start 0.044 s in: take 0.044 off the offset. Check with a cross-correlation.
 # Example (Raag Yaman):
 #   encode.sh "RagaYamanDhrupad - HD 1080p.mov" out \
-#     "Natural hall:Final_Cut_Rohit_1_PhatfxCEQAirRev.wav:0.57" "Studio:Final_Cut_Rohit_4_PhatfxCEQ-DigRev32b-SEQ.wav:0.57" \
-#     "Tuned:Final_Cut_Rohit_7_PhatfxCEQAirRevLow32b-PitchCor.wav:0.57"
+#     "Natural hall:Final_Cut_Rohit_1_PhatfxCEQAirRev.wav:0.526" "Studio:Final_Cut_Rohit_4_PhatfxCEQ-DigRev32b-SEQ.wav:0.526" \
+#     "Tuned:Final_Cut_Rohit_7_PhatfxCEQAirRevLow32b-PitchCor.wav:0.526"
 # Then:  python grade.py grade.cube (once, before this);  python analyse.py MIX.wav OFFSET DURATION OUTDIR/analysis
 set -e
 IN=$1; OUT=$2; shift 2
