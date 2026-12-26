@@ -6,7 +6,7 @@
 <title>Raag Yaman · Dhrupad · Rohit Ainapure</title>
 <meta name="description" content="Raag Yaman, dhrupad, sung by Rohit Ainapure, with live sargam notation.">
 <style>
-:root{--ink:#f3e7d3;--dim:rgb(243 231 211/.62);--gold:#f0c06a;--ver:#ff7a59;--glass:rgb(22 13 8/.58);--line:rgb(243 231 211/.14)}
+:root{--meend:#ff8f6b;--ink:#f3e7d3;--dim:rgb(243 231 211/.62);--gold:#f0c06a;--ver:#ff7a59;--glass:rgb(22 13 8/.58);--line:rgb(243 231 211/.14)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#050406;color:var(--ink);font:15px/1.4 "Avenir Next","Helvetica Neue",Helvetica,Arial,sans-serif;overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -33,8 +33,13 @@ body.arriving .panel,body.arriving #bigplay{opacity:0;pointer-events:none}
 .panel.off{opacity:0;pointer-events:none}
 /* bottom: phrase trail, sargam roll, and the controls */
 #notation{left:50%;bottom:82px;transform:translateX(-50%);width:min(820px,calc(100vw - 40px));padding:4px 10px 6px}
-#phrase{height:20px;font:500 15px/20px "Iowan Old Style",Palatino,Georgia,serif;white-space:nowrap;overflow:hidden;display:flex;justify-content:flex-end;mask-image:linear-gradient(90deg,transparent,#000 22%)}
+#phrase{height:24px;padding-top:4px;box-sizing:border-box;font:500 15px/20px "Iowan Old Style",Palatino,Georgia,serif;white-space:nowrap;overflow:hidden;display:flex;justify-content:flex-end;mask-image:linear-gradient(90deg,transparent,#000 22%)}
 #phrase span{margin-right:.55em;transition:opacity .3s}
+#phrase i{font-style:normal;position:relative;flex:none}            /* notes sung in one glide, under one arc, as meend is written */
+#phrase i::before{content:"";position:absolute;left:.5em;right:1.05em;top:-3px;height:7px;border:1.6px solid var(--meend);border-bottom:0;border-radius:50%/100% 100% 0 0}
+/* a meend, written in light under the screen as it is sung */
+#meend{position:absolute;pointer-events:none;transform:translate(-50%,-50%)}
+body.full #meend,body.arriving #meend{display:none}
 #roll{display:block;width:100%;height:78px}
 #bar{left:50%;bottom:18px;transform:translateX(-50%);width:min(1080px,calc(100vw - 40px));height:56px;display:flex;align-items:center;gap:12px;padding:0 10px}
 #play{width:38px;height:38px;border-radius:50%;border:0;background:var(--ink);color:#2a1a10;display:grid;place-items:center;flex:none}
@@ -69,7 +74,7 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
   html,body{overflow:auto;height:auto}
   body{display:flex;flex-direction:column;padding-bottom:16px}
   #room{position:relative;inset:auto;width:100%;aspect-ratio:16/9;order:1}
-  #room img,#spill{display:none!important}
+  #room img,#spill,#meend{display:none!important}
   #video{position:relative;width:100%;height:100%;transform:none!important}
   #bigplay{left:50%!important;top:50%!important}
   .panel{position:relative;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;width:auto!important;margin:8px 10px 0}
@@ -99,6 +104,7 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
   <img id="base" alt="A dark room with a blue curtain; in an alcove on the left the painting of Pt. Vasantrao Fulambrikar, in one on the right a tanpura">
   <canvas id="spill"></canvas>
   <video id="video" playsinline preload="metadata" aria-label="Raag Yaman, dhrupad, performed by Rohit Ainapure"></video>
+  <canvas id="meend"></canvas>
   <button id="bigplay" type="button" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="currentColor"/></svg></button>
 </div>
 <h1 class="sr">Raag Yaman, dhrupad, sung by Rohit Ainapure</h1>
@@ -116,7 +122,7 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
 </div>
 <section id="show" class="panel off" aria-label="What to show">
   <label><input type="checkbox" data-for="notation" checked> Sargam and phrases</label>
-  <label><input type="checkbox" data-for="meend" checked> Meend markers</label>
+  <label><input type="checkbox" data-for="meend" checked> Meends</label>
 </section>
 <div id="loading">Lighting the lamps…</div>
 
@@ -169,6 +175,9 @@ function layout() {
   // the notation panel is a little wider than the screen, centred under it
   const n = $('notation'); n.style.width = Math.min(innerWidth - 40, Math.max(380, (br[0] - bl[0]) * 1.18)) + 'px';   // a little wider than the screen
   n.style.left = (bl[0] + br[0]) / 2 + 'px';
+  // the light for the meends: in the dark between the screen and the notation
+  const m = $('meend'), top = br[1], gap = ($('notation').classList.contains('off') ? $('bar') : $('notation')).getBoundingClientRect().top - top, h = Math.min(170, gap - 8), w = Math.min(420, Math.max(300, h * 2.6));
+  m.style.left = (bl[0] + br[0]) / 2 + 'px'; m.style.top = top + gap / 2 + 'px'; m.style.width = Math.max(0, w) + 'px'; m.style.height = Math.max(0, h) + 'px'; m.hidden = h < 40;
 }
 addEventListener('resize', layout);
 // the screen's light in the room follows the picture: the spill render, tinted by the video's average colour
@@ -265,7 +274,8 @@ document.addEventListener('fullscreenchange', fullChange); document.addEventList
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' && e.target.type === 'checkbox') return;
   if (e.key === ' ' && e.target === document.body) { e.preventDefault(); toggle(); }
   if ((e.key === 'f' || e.key === 'F') && e.target === document.body) $('full').click();
-  if (e.key === 'ArrowLeft' && e.target === document.body) seekTo(clock() - 5); if (e.key === 'ArrowRight' && e.target === document.body) seekTo(clock() + 5); });
+  if (e.key === 'ArrowLeft' && e.target === document.body) seekTo(clock() - 5); if (e.key === 'ArrowRight' && e.target === document.body) seekTo(clock() + 5);
+  if (e.key === 'm' && A && !e.metaKey && !e.ctrlKey && !e.altKey) { const m = A.meends.find((q, i) => q.t0 - 1.5 > clock() + .3 && !(i && q.t0 - A.meends[i - 1].t1 < 1.5)); if (m) seekTo(m.t0 - 1.5); } });      // m: on to the next meend
 
 /* ---------- what to show ---------- */
 const show = { notation: true, meend: true };
@@ -283,6 +293,7 @@ const noteName = (sw, o) => { const n = A.swaras.display[sw]; return n[0] + OCT_
 async function loadAnalysis() {
   const a = await (await fetch(MEDIA + 'analysis/analysis.json')).json();
   PITCH = new Int16Array(await (await fetch(MEDIA + 'analysis/' + a.pitch.file)).arrayBuffer());
+  a.meends = await fetch('meends.json?v=1').then(r => r.json()).then(j => j.meends).catch(() => a.meends);      // found by tools/music/meends.py
   A = a;                                            // drawing starts once the pitch is in
   // how long each note has been held by any moment: cumulative time per swara (all octaves) from the note list
 }
@@ -297,6 +308,46 @@ function currentNote(t) { // the held note under t, if any (binary search on sta
   const N = A.notes; let lo = 0, hi = N.length - 1;
   while (lo <= hi) { const m = (lo + hi) >> 1; if (N[m][0] > t) hi = m - 1; else lo = m + 1; }
   const n = N[hi]; return n && t <= n[1] + .12 ? { i: hi, n } : null;
+}
+/* ---------- meends ---------- */
+// the voice through a glide and a breath either side of it, smoothed, with how slowly it moves at each point (0-1)
+function stroke(m) {
+  if (m.stroke) return m.stroke;
+  const step = 1 / A.fps, P = []; let last = m.path[0];
+  for (let s = m.t0; s >= m.t0 - .14; s -= step) { const c = pitchAt(s); if (c === null || Math.abs(c - last) > 60) break; P.unshift({ t: s, c }); last = c; }
+  for (let s = m.t0 + step; s <= m.t1; s += step) { const k = (s - m.t0) * A.fps / 2, i = Math.min(m.path.length - 1, Math.floor(k)), j = Math.min(m.path.length - 1, i + 1); P.push({ t: s, c: m.path[i] + (m.path[j] - m.path[i]) * (k - i) }); }
+  last = m.path.at(-1); for (let s = m.t1 + step; s <= m.t1 + .18; s += step) { const c = pitchAt(s); if (c === null || Math.abs(c - last) > 60) break; P.push({ t: s, c }); last = c; }
+  const soft = (a, n) => a.map((_, i) => { let q = 0, k = 0; for (let j = Math.max(0, i - n); j <= Math.min(a.length - 1, i + n); j++) { q += a[j]; k++; } return q / k; });
+  const c = soft(soft(P.map(p => p.c), 3), 2), v = soft(c.map((x, i) => Math.abs((c[i + 1] ?? x) - (c[i - 1] ?? x))), 3), top = Math.max(...v);
+  return m.stroke = P.map((p, i) => ({ t: p.t, c: c[i], slow: 1 - v[i] / top }));
+}
+// a pen stroke through points [x, y, slow]: broad where the voice lingers, fine where it hurries, pointed at both ends; `upto` points are written
+function brush(x, P, upto, w0, w1, color, halo) {
+  const n = Math.min(P.length, upto); if (n < 3) return;
+  const L = [], R = [];
+  for (let i = 0; i < n; i++) {
+    const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    const tip = Math.min(1, (i + .3) / (P.length * .22), (P.length - .7 - i) / (P.length * .22), (n - .5 - i) / 2.5), w = (w0 + (w1 - w0) * P[i][2]) * Math.sqrt(Math.max(0, tip)) / 2;
+    L.push([P[i][0] - dy / l * w, P[i][1] + dx / l * w]); R.push([P[i][0] + dy / l * w, P[i][1] - dx / l * w]);
+  }
+  const E = [...L, ...R.reverse()]; x.beginPath(); x.moveTo((E[0][0] + E.at(-1)[0]) / 2, (E[0][1] + E.at(-1)[1]) / 2);
+  E.forEach((p, i) => { const q = E[(i + 1) % E.length]; x.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); });
+  x.fillStyle = color; x.shadowColor = color; x.shadowBlur = halo; x.fill(); x.shadowBlur = 0;
+}
+// the same stroke, large, in light under the screen: it writes itself a little slower than it is sung, rests, and fades
+const lightC = $('meend'), lctx = lightC.getContext('2d'); let lit = false;
+function drawMeend(t) {
+  let m = null; if (show.meend && !lightC.hidden) for (const q of A.meends) { if (q.t0 - .1 > t) break; m = q; }
+  const since = m ? t - (m.t0 - .1) : 9, write = m ? Math.max(.75, (m.t1 - m.t0) * 1.9) : 1, a = Math.min(1, Math.max(0, (write + 2.6 - since) / 1.1));
+  if (a <= 0) { if (lit) { lctx.clearRect(0, 0, lightC.width, lightC.height); lit = false; } return; }
+  const d = fit(lightC), W = lightC.width, H = lightC.height, S = stroke(m), low = H < 110 * d;      // low: a short gap, so the names go beside the stroke
+  lit = true; lctx.clearRect(0, 0, W, H);
+  let lo = Infinity, hi = -Infinity; for (const p of S) { lo = Math.min(lo, p.c); hi = Math.max(hi, p.c); }
+  const span = Math.max(260, hi - lo), mid = (lo + hi) / 2, t0 = S[0].t, T = S.at(-1).t - t0, box = H - (low ? 26 : 58) * d, wide = low ? W * .5 : Math.min(W - 60 * d, W * (.42 + T * .55)), left = low ? 14 * d : W / 2 - wide / 2;
+  const e = Math.min(1, since / write), up = Math.ceil((1 - (1 - e) * (1 - e)) * S.length);
+  brush(lctx, S.map(p => [left + (p.t - t0) / T * wide, (low ? 13 : 20) * d + box / 2 - (p.c - mid) / span * box, p.slow]), up, (low ? 1.8 : 2.4) * d, (low ? 8 : 11) * d, `rgb(255 178 122/${.92 * a})`, 16 * d);
+  lctx.font = `500 ${16 * d}px "Iowan Old Style", Palatino, Georgia, serif`; lctx.textAlign = low ? 'left' : 'center'; lctx.fillStyle = `rgb(243 231 211/${.8 * a * Math.min(1, since / .5)})`;
+  lctx.fillText(`${noteName(...m.from)} → ${noteName(...m.to)}`, low ? left + wide + 18 * d : W / 2, low ? H / 2 + 5 * d : H - 10 * d);
 }
 function drawRoll(t) {
   const d = fit(roll), W = roll.width, H = roll.height, G = 44 * d;                  // G: a gutter for the note names
@@ -328,20 +379,14 @@ function drawRoll(t) {
     if (alpha === 1) { rctx.shadowColor = 'rgb(240 192 106/.6)'; rctx.shadowBlur = 8 * d; }
     rctx.stroke(); rctx.shadowBlur = 0;
   }
-  // meends: the glide drawn as a ribbon, with a marker travelling along it while it happens
+  // meends: a pen stroke over the glide, written up to now; it stays bright for a moment and then settles
   if (show.meend) for (const m of A.meends) {
-    if (m.t1 < t - PAST || m.t0 > t + FUTURE) continue;
-    const pts = m.path.map((c, k) => [X(m.t0 + k * 2 / A.fps), Y(c)]);
-    const live = t >= m.t0 - .05 && t <= m.t1 + 1.2;
-    rctx.strokeStyle = live ? 'rgb(255 122 89/.95)' : 'rgb(255 122 89/.45)'; rctx.lineWidth = (live ? 6 : 4) * d; rctx.lineCap = 'round';
-    rctx.beginPath(); pts.forEach(([x, y], k) => k ? rctx.lineTo(x, y) : rctx.moveTo(x, y)); rctx.stroke();
-    if (live) {
-      const f = Math.min(1, Math.max(0, (t - m.t0) / Math.max(.05, m.t1 - m.t0)));
-      const [px, py] = pts[Math.min(pts.length - 1, Math.round(f * (pts.length - 1)))];
-      rctx.fillStyle = '#fff'; rctx.beginPath(); rctx.arc(px, py, 5 * d, 0, 7); rctx.fill();
-      const lab = `meend  ${noteName(...m.from)} → ${noteName(...m.to)}`;
-      rctx.font = `600 ${13 * d}px "Avenir Next", Helvetica, sans-serif`; const [lx, ly] = pts[0];
-      rctx.fillStyle = 'rgb(255 122 89/.95)'; rctx.fillText(lab, Math.max(40 * d, lx - rctx.measureText(lab).width / 2), Math.max(12 * d, Math.min(ly, pts.at(-1)[1]) - 16 * d));
+    if (m.t1 < t - PAST - .3 || m.t0 > t) continue;
+    const S = stroke(m), age = Math.max(0, t - m.t1), fresh = Math.max(0, 1 - age / 2.5);
+    brush(rctx, S.map(p => [X(p.t), Y(p.c), p.slow]), S.filter(p => p.t <= t).length, 2 * d, (6 + 2 * fresh) * d, `rgb(255 143 107/${.55 + .45 * fresh})`, fresh * 10 * d);
+    if (fresh > 0 && innerWidth <= 820 && !A.meends.some(q => q.t0 > m.t0 && q.t0 <= t)) {                  // on a phone the names go here; elsewhere they are under the big stroke
+      const lab = `${noteName(...m.from)} → ${noteName(...m.to)}`; rctx.font = `600 ${13 * d}px "Avenir Next", Helvetica, sans-serif`;
+      rctx.fillStyle = `rgb(255 143 107/${Math.min(1, fresh * 2)})`; rctx.fillText(lab, Math.max(G, X(m.t0) - rctx.measureText(lab).width / 2), Math.max(12 * d, Y(Math.max(m.path[0], m.path.at(-1))) - 15 * d));
     }
   }
   // now
@@ -353,8 +398,11 @@ function drawPhrase(t) {
   const N = A.notes; let k = currentNote(t)?.i; if (k === undefined) { k = N.findIndex(n => n[0] > t) - 1; if (k < -1) k = N.length - 1; }
   const out = []; let prev = null;
   for (let j = k; j >= 0 && out.length < 12; j--) { const [a, b, sw, o] = N[j]; if (t - b > 8) break; const key = sw + ',' + o;
-    if (key !== prev) out.unshift({ name: noteName(sw, o), age: t - b }); prev = key; }
-  const html = out.map(n => `<span style="opacity:${Math.max(.25, 1 - Math.max(0, n.age) / 8).toFixed(2)}">${n.name}</span>`).join('');
+    if (key !== prev) out.unshift({ name: noteName(sw, o), age: t - b, a, b }); prev = key; }
+  const span = n => `<span style="opacity:${Math.max(.25, 1 - Math.max(0, n.age) / 8).toFixed(2)}">${n.name}</span>`;
+  // notes joined by a meend are written under one arc
+  let html = '', open = false; out.forEach((n, i) => { const x = out[i + 1], join = show.meend && x && A.meends.some(m => { const on = o => o.a <= m.t1 + .06 && o.b >= m.t0 - .06; return m.t0 <= t && on(n) && on(x) && out.some((o, k) => k <= i && on(o) && o.name === noteName(...m.from)) && out.some((o, k) => k > i && on(o) && o.name === noteName(...m.to)); });
+    if (join && !open) { html += '<i>'; open = true; } html += span(n); if (!join && open) { html += '</i>'; open = false; } });
   if (html !== lastPhraseKey) { $('phrase').innerHTML = html; lastPhraseKey = html; }
 }
 let lastTint = 0;
@@ -366,6 +414,7 @@ function frame(now) {
   if (A) {
     const ta = t - (A.offset || 0);
     if (show.notation) { drawRoll(ta); drawPhrase(ta); }
+    drawMeend(ta);
   }
   if (now - lastTint > 80) { tint(); lastTint = now; }
 }
