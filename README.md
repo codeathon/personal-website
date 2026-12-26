@@ -92,7 +92,7 @@ sargam), meends written over it as labelled pen strokes as they are sung (`music
 
 - `music/index.html`: the page; `music/arrive.js`: the way down into the seat, in plain WebGL (skipped on phones held upright and for visitors who prefer less motion)
 - `music/alcove.js`: the instruments' names and stories, each on the wall of its alcove (point, then click). On phones the same words are in `index.html`, under two buttons: change both
-- `music/room/`: the room, made by `tools/blender/tanpura_inlay.py`, `swarmandal_top.py`, `rug.py`, `music_room.py` and `music_room_mix.py`: base.jpg (as you find it), dim.jpg (while the music plays), spill.jpg (the screen's light), floor.jpg and curtain.jpg (for arrive.js) room.json (where everything is), alcove.webp and tanpura.webp (the tanpura close up: `ONLY=alcove … music_room.py DIR 7680 96`), and alcove-left.webp and swarmandal.webp (the same with `SIDE=left`)
+- `music/room/`: the room, made by `tools/blender/tanpura_inlay.py`, `swarmandal_top.py`, `rug.py`, `music_room.py` and `music_room_mix.py`: base.jpg (as you find it), unlit.jpg (the same before the lamps in the alcoves come on, for the arrival), dim.jpg (while the music plays), spill.jpg (the screen's light), floor.jpg and curtain.jpg (for arrive.js), room.json (where everything is), alcove.webp and tanpura.webp (the tanpura close up: `ONLY=alcove … music_room.py DIR 7680 96`), and alcove-left.webp and swarmandal.webp (the same with `SIDE=left`)
 - `tools/blender/tanpura.py`: Rohit's own tanpura, traced from a photo of it
 - `tools/blender/swarmandal.py`, `swarmandal_plan.py`, `swarmandal_top.py`: his swarmandal, measured from photos of it
 - the video, audio and analysis are not in git: they live on the server in `/var/www/media/music/yaman-dhrupad/`

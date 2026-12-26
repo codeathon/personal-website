@@ -1,6 +1,7 @@
 # The music room: a dark room with a carpet, a deep blue curtain behind the screen, and an alcove in each side wall, one with
 # Rohit's swarmandal and one with his tanpura. Rendered in Cycles in linear light, one file per group of lights:
 #   room     the alcoves' hidden lights and the soft light on the carpet
+#   unlit    the same without the lamps in the alcoves, for the arrival
 #   back     the blue light on the curtain
 #   video    the light a white screen would throw into the room
 #   floor, curtain     the floor from straight above and the curtain from straight in front (for the flight down into the seat)
@@ -18,7 +19,7 @@ TEX = os.environ.get('TEX', '/tmp/baithak-textures')
 OUT = sys.argv[1]; WIDTH = int(sys.argv[2]) if len(sys.argv) > 2 else 1920; SAMPLES = int(sys.argv[3]) if len(sys.argv) > 3 else 256
 os.makedirs(OUT, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True); scn = bpy.context.scene
-ONLY = os.environ.get('ONLY', 'room,back,floor,curtain,video').split(','); RISE = 10 if 'door' in ONLY else 5.6      # how high the walls and the curtain go: a doorway shows more of them
+ONLY = os.environ.get('ONLY', 'room,unlit,back,floor,curtain,video').split(','); RISE = 10 if 'door' in ONLY else 5.6      # how high the walls and the curtain go: a doorway shows more of them
 H, Y1 = 3.4, 3.3        # the height the lights hang from, and the curtain
 
 def box(name, x0, x1, y0, y1, z0, z1, m):
@@ -151,9 +152,9 @@ def light(group, kind, at, to, energy, color, size, size_y=None, angle=180):
     o.location = at; o.rotation_euler = (Vector(to) - Vector(at)).to_track_quat('-Z', 'Y').to_euler(); o.visible_camera = False; o['group'] = group
 light('room', 'SPOT', (0, .55, 4.3), (0, .5, 0), 234, '#FFD9B0', .06, angle=58)
 light('room', 'SPOT', (0, -1.4, 3.4), (0, -.3, 0), 40, '#FFD9B0', .06, angle=110)
-for sx in (-1, 1): light('room', 'AREA', IN[sx] @ Vector((0, TOP - .13, -.06)), IN[sx] @ Vector((0, SZ, -.22)), 18.7, '#FFC78E', .42, .10, 150)        # hidden behind the top of the arch
-light('room', 'AREA', IN[1] @ Vector((0, SZ + 1.0, .75)), IN[1] @ Vector((0, SZ + .25, -.2)), .30, '#FFC78E', .3, .3, 55)                             # a trace on the tanpura's inlay
-light('room', 'AREA', IN[-1] @ Vector((.1, SZ + 1.5, .8)), IN[-1] @ Vector((0, SZ + .45, -.2)), .55, '#FFC78E', .3, .3, 60)                          # and on the swarmandal's lower half
+for sx in (-1, 1): light('lamp', 'AREA', IN[sx] @ Vector((0, TOP - .13, -.06)), IN[sx] @ Vector((0, SZ, -.22)), 18.7, '#FFC78E', .42, .10, 150)        # hidden behind the top of the arch
+light('lamp', 'AREA', IN[1] @ Vector((0, SZ + 1.0, .75)), IN[1] @ Vector((0, SZ + .25, -.2)), .30, '#FFC78E', .3, .3, 55)                             # a trace on the tanpura's inlay
+light('lamp', 'AREA', IN[-1] @ Vector((.1, SZ + 1.5, .8)), IN[-1] @ Vector((0, SZ + .45, -.2)), .55, '#FFC78E', .3, .3, 60)                          # and on the swarmandal's lower half
 BLUE, e, yb, cz = '#3C58E8', .16, YS + .10, SZ + SH/2
 for z in (SZ + SH - e, SZ + e): light('back', 'AREA', (0, yb, z), (0, Y1, z), 7.8, BLUE, SW - .5, .05)
 for x in (-SW/2 + e, SW/2 - e): light('back', 'AREA', (x, yb, cz), (x, Y1, cz), 4.42, BLUE, .05, SH - .4)
@@ -188,9 +189,9 @@ quad = [(-SW/2, YS, SZ), (SW/2, YS, SZ), (SW/2, YS, SZ + SH), (-SW/2, YS, SZ + S
 sides = [uv(IN[-1] @ Vector((-HW - .1, SZ, 0)))[0], uv(IN[1] @ Vector((HW + .1, SZ, 0)))[0]]
 if not {'door', 'alcove'} & set(ONLY): json.dump(dict(width=WIDTH, height=HEIGHT, screen=[uv(p) for p in quad], sides=sides, version=int(time.time()), note='screen corners: bottom-left, bottom-right, top-right, top-left; sides: the outer edges of the alcoves',
                room=dict(seat=SEAT, look=LOOK, lens=LENS / 36, quad=quad, frame=.015, floor=FLOOR, curtain=[*CURTAIN, Y1 - .07], walls=[WALLS[-1], WALLS[1]])), open(f'{OUT}/room.json', 'w'), indent=1)
-for g in ('room', 'back'):
-    if g in ONLY: lit(g); show(); scn.camera = seat; shoot(g, WIDTH, HEIGHT, SAMPLES)
-if 'floor' in ONLY: lit('room', 'back'); show('floor', 'carpet', 'fringe'); camera((0, (FLOOR[2] + FLOOR[3])/2, 20), (0, (FLOOR[2] + FLOOR[3])/2, 0), ortho=11); shoot('floor', 2200, 1700, max(32, SAMPLES // 2))
+for g, *on in (('room', 'room', 'lamp'), ('unlit', 'room'), ('back', 'back')):      # unlit: the lamps in the alcoves still off
+    if g in ONLY: lit(*on); show(); scn.camera = seat; shoot(g, WIDTH, HEIGHT, SAMPLES)
+if 'floor' in ONLY: lit('room', 'lamp', 'back'); show('floor', 'carpet', 'fringe'); camera((0, (FLOOR[2] + FLOOR[3])/2, 20), (0, (FLOOR[2] + FLOOR[3])/2, 0), ortho=11); shoot('floor', 2200, 1700, max(32, SAMPLES // 2))
 if 'curtain' in ONLY: lit('back'); show('drape'); camera((0, -20, 2.7), (0, 0, 2.7), ortho=6.4); shoot('curtain', 1280, 1080, max(32, SAMPLES // 2))
 if 'video' in ONLY: lit('video'); show(); scn.camera = seat; shoot('video', WIDTH // 2, HEIGHT // 2, SAMPLES)
 if 'door' in ONLY:                                           # from the seat, level with the courtyard's eye: 2.1 x 3 m of doorway, the horizon 1.6 m up it
@@ -200,7 +201,7 @@ if 'door' in ONLY:                                           # from the seat, le
     bpy.data.objects['picture'].visible_diffuse = False                                                     # the curtain keeps to its own light
     high = [o for o in scn.objects if o.type == 'LIGHT' and o.location.z > 5.2]; [bpy.data.objects.remove(o) for o in high]       # no hard edge half way up:
     light('back', 'AREA', (0, Y1 - 1.5, 6.2), (0, Y1, 6.2), 44, BLUE, 5.4, 4.6)                              # a wide soft glow, rising into the arch
-    lit('room', 'back'); show(); cam = camera(SEAT, LOOK, LENS / .79); cam.data.sensor_fit = 'HORIZONTAL'; cam.data.shift_y = -.0476; shoot('door', w, h, SAMPLES)
+    lit('room', 'lamp', 'back'); show(); cam = camera(SEAT, LOOK, LENS / .79); cam.data.sensor_fit = 'HORIZONTAL'; cam.data.shift_y = -.0476; shoot('door', w, h, SAMPLES)
 if 'alcove' in ONLY:                                         # part of the seat's view, three times finer; the numbers are CROP and SIZE in music/alcove.js
     left = os.environ.get('SIDE') == 'left'; parts = harp if left else parts; left and open(f'{OUT}/left', 'w').close(); e0, e1 = (.11, .255) if left else (.745, .89)
     r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = e0, e1, 1 - .66, 1 - .215; r.resolution_x, r.resolution_y = WIDTH, HEIGHT
@@ -208,7 +209,7 @@ if 'alcove' in ONLY:                                         # part of the seat'
     def part(name, samples, k):
         c.samples = samples; r.filepath = f'{OUT}/{name}.exr'; bpy.ops.render.render(write_still=True); i = bpy.data.images.load(r.filepath); i.colorspace_settings.name = 'Non-Color'
         w, h = i.size; a = np.empty(w * h * 4, np.float32); i.pixels.foreach_get(a); os.remove(r.filepath); np.save(f'{OUT}/{name}.npy', a.reshape(h, w, 4)[::-1][..., k].copy())
-    lit('room', 'back'); show(); part('with', SAMPLES, slice(2, None, -1))
+    lit('room', 'lamp', 'back'); show(); part('with', SAMPLES, slice(2, None, -1))
     for o in scn.objects:
         if o.type != 'LIGHT': o.visible_camera = o in parts
     r.film_transparent = True; part('alpha', 32, 3)

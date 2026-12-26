@@ -1,5 +1,6 @@
 # After music_room.py: mixes its layers of light into the pictures the page uses.
 #   base.jpg      the room as you find it        dim.jpg       while the music plays: the curtain's light almost out, the rest lower
+#   unlit.jpg     the same with the lamps in the alcoves still off, for the arrival
 #   spill.jpg     the screen's own light (the page tints it by the video and adds it)      floor.jpg, curtain.jpg     for the flight down
 # Run:  python music_room_mix.py OUTDIR     (needs opencv and numpy)
 import cv2, numpy as np, json, sys, os
@@ -17,7 +18,7 @@ if os.path.exists(f'{D}/alpha.npy'):                          # an alcove in clo
     c = cv2.inpaint(c, ((a > 0) & (a <= .98)).astype(np.uint8), 3, cv2.INPAINT_TELEA)       # its own colour out to the edge, not the wall's
     i = Image.fromarray(c[..., ::-1]); i.putalpha(to(a)); i.save(f'{D}/{"swarmandal" if left else "tanpura"}.webp', quality=90, alpha_quality=95, method=6); sys.exit()
 room, back = load('room'), load('back')
-save('base', room + back); save('dim', room * .45 + back * .07)
+save('base', room + back); save('unlit', load('unlit') + back); save('dim', room * .45 + back * .07)
 v = load('video') * .35; h, w = v.shape[:2]; q = np.int32([[x * w, y * h] for x, y in json.load(open(f'{D}/room.json'))['screen']])
 m = np.zeros((h, w), np.uint8); cv2.fillPoly(m, [q], 1); v[cv2.dilate(m, np.ones((5, 5), np.uint8)) > 0] = 0; save('spill', v, 86, .5)          # not the screen itself: the video is there
 save('floor', load('floor'), 86); save('curtain', load('curtain'), 86)

@@ -1,6 +1,7 @@
 /* Arriving in the music room: the view starts high up at the left, sweeps over the back of the room and down into the seat, and hands over to the
    finished picture, which is the same view. The floor and the curtain are drawn from their flat pictures (floor.jpg, curtain.jpg, see
-   tools/blender/music_room.py); the side walls with the alcoves take theirs straight from the finished picture, as seen from the seat.
+   tools/blender/music_room.py); the side walls with the alcoves take theirs straight from the finished picture, as seen from the seat, with the lamps in the alcoves
+   still off (unlit.jpg): only the screen's light reaches them (spill.jpg, in the video's colour, as on the page).
    Plain WebGL; the page's own <video> is moved along with it as a 3D-transformed element. */
 const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), clamp = t => Math.min(1, Math.max(0, t));
@@ -18,25 +19,26 @@ const image = src => new Promise((ok, no) => { const i = new Image(); i.onload =
 
 const VERT = `attribute vec3 p; attribute vec2 q; uniform vec3 eye, right, up, fwd; uniform vec4 lens; varying vec2 uv; varying vec3 at;
 void main(){ vec3 d = p - eye; float w = dot(d, fwd); uv = q; at = p; gl_Position = vec4(lens.x * w + lens.z * dot(d, right), lens.y * w + lens.w * dot(d, up), w - .1, w); }`;
-const FRAG = `precision highp float; varying vec2 uv; varying vec3 at; uniform sampler2D t; uniform float gain; uniform bool fromSeat; uniform vec3 sEye, sRight, sUp, sFwd; uniform vec2 sLens;
+const FRAG = `precision highp float; varying vec2 uv; varying vec3 at; uniform sampler2D t, spill; uniform vec3 glow; uniform float gain; uniform bool fromSeat; uniform vec3 sEye, sRight, sUp, sFwd; uniform vec2 sLens;
 void main(){ vec2 q = uv; float on = 1.;
   if (fromSeat) { vec3 d = at - sEye; float w = dot(d, sFwd); q = .5 + sLens * vec2(dot(d, sRight), dot(d, sUp)) / max(w, .01); vec2 e = smoothstep(vec2(0.), vec2(.03), q) * smoothstep(vec2(0.), vec2(.03), 1. - q); on = w > .01 ? e.x * e.y : 0.; }
-  gl_FragColor = vec4(texture2D(t, q).rgb * gain * on, 1.); }`;
+  vec3 c = texture2D(t, q).rgb * gain; if (fromSeat) c = 1. - (1. - c) * (1. - texture2D(spill, q).rgb * glow); gl_FragColor = vec4(c * on, 1.); }`;
 
-/* room: the `room` part of room.json; place(): where the page has put the picture, {W, H, s, ox, oy}; resolves when seated */
-export async function arrive({ canvas, video, room, src, place, seconds = 5.2, hold = .5 }) {
+/* room: the `room` part of room.json; place(): where the page has put the picture, {W, H, s, ox, oy}; glow(): the video's colour, 0..1; resolves when seated */
+export async function arrive({ canvas, video, room, src, place, glow, seconds = 5.2, hold = .5 }) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' });
   if (!gl) return null;
-  const pics = await Promise.all(['floor.jpg', 'curtain.jpg', 'base.jpg'].map(n => image(src(n))));
+  const pics = await Promise.all(['floor.jpg', 'curtain.jpg', 'unlit.jpg', 'spill.jpg'].map(n => image(src(n))));
   const compile = (type, s) => { const o = gl.createShader(type); gl.shaderSource(o, s); gl.compileShader(o); return o; };
   const prog = gl.createProgram(); gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
-  gl.useProgram(prog); const U = n => gl.getUniformLocation(prog, n), u = Object.fromEntries(['eye', 'right', 'up', 'fwd', 'lens', 'gain', 'fromSeat', 'sEye', 'sRight', 'sUp', 'sFwd', 'sLens'].map(n => [n, U(n)]));
+  gl.useProgram(prog); const U = n => gl.getUniformLocation(prog, n), u = Object.fromEntries(['eye', 'right', 'up', 'fwd', 'lens', 'gain', 'fromSeat', 'sEye', 'sRight', 'sUp', 'sFwd', 'sLens', 'spill', 'glow'].map(n => [n, U(n)]));
   const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   const tex = pics.map(i => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, i); gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(16, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); return t; });
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex[3]); gl.uniform1i(u.spill, 1); gl.activeTexture(gl.TEXTURE0);
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.enableVertexAttribArray(gl.getAttribLocation(prog, 'p')); gl.vertexAttribPointer(gl.getAttribLocation(prog, 'p'), 3, gl.FLOAT, false, 20, 0);
   gl.enableVertexAttribArray(gl.getAttribLocation(prog, 'q')); gl.vertexAttribPointer(gl.getAttribLocation(prog, 'q'), 2, gl.FLOAT, false, 20, 12);
@@ -63,6 +65,7 @@ export async function arrive({ canvas, video, room, src, place, seconds = 5.2, h
     gl.viewport(0, 0, cw, ch); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     for (const n of ['eye', 'right', 'up', 'fwd']) gl.uniform3fv(u[n], v[n]);
     gl.uniform4f(u.lens, 2 * mx / w - 1, 1 - 2 * my / h, 2 * k / w, 2 * k / h);
+    gl.uniform3fv(u.glow, glow());
     const show = (i, first, count, gain, fromSeat = false) => { gl.bindTexture(gl.TEXTURE_2D, tex[i]); gl.uniform1f(u.gain, gain); gl.uniform1i(u.fromSeat, fromSeat); gl.drawArrays(gl.TRIANGLES, first, count); };
     show(0, 0, 6, 1.9 - .9 * ease(t * 1.15)); show(2, 18, 6 * room.walls.length, 1, true); show(1, 6, 6, 1); show(1, 12, 6, 0);
     // the same view for the video element: its pixels -> the screen in the room -> the page
