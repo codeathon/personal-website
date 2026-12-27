@@ -42,7 +42,7 @@ export const LABELS = {
   'DSC00246': ['California', 'January 2023'],
   'DSC01351': ['California', 'February 2023'],
   'DSC01551': ['California', 'March 2023'],
-  'DSC00285': ['Colorado', 'February 2023'],
+  'DSC00285': ['California', 'February 2023'],
   'DSC04810': ['Denver, Colorado', 'August 2023'],
   // Out there
   'IMG_8292': ['Zion National Park, Utah', 'December 2024'],
