@@ -1,4 +1,4 @@
-/* Where and when each photo was taken: the lettering under it on the wall, and the line under it when it is opened.
+/* Where and when each photo was taken: the lettering under its right corner on the wall, and the line under it when it is opened.
    One line per photo, by its file name in /photos/. The dates come from the cameras. After a change, raise ?v= in index.html. */
 export const LABELS = {
   // Small in a big place

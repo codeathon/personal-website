@@ -253,7 +253,7 @@ function wallStops(R) {
   });
 }
 
-// the place and date of every photo, lettered on the wall under its left corner; larger where the wall is seen from farther away
+// the place and date of every photo, lettered on the wall under its right corner; larger where the wall is seen from farther away
 function lettering(R, dark, keep) {
   const F = '"Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif', PX = 900;      // canvas pixels to a metre of wall
   for (const p of R.data.prints) {
@@ -264,12 +264,12 @@ function lettering(R, dark, keep) {
     font(500, em); let place = [label[0]]; const comma = label[0].lastIndexOf(', ');
     if (comma > 0 && g.measureText(label[0]).width / PX > w + .04) place = [label[0].slice(0, comma + 1), label[0].slice(comma + 2)];
     const wide = Math.max(...place.map(t => g.measureText(t).width)) / PX, W = Math.max(wide, em * 9) + .04, H = em * (1.25 * (place.length + 1) + .3);
-    cv.width = Math.ceil(W * PX); cv.height = Math.ceil(H * PX); g.textBaseline = 'alphabetic';
-    font(500, em); g.fillStyle = dark ? '#d9d3c8' : '#35302b'; place.forEach((t, i) => g.fillText(t, 0, em * (1 + 1.25 * i) * PX));
-    font(400, em * .86); g.fillStyle = dark ? '#bab4a8' : '#4c453e'; g.fillText(label[1], 0, em * (1 + 1.25 * place.length) * PX);
+    cv.width = Math.ceil(W * PX); cv.height = Math.ceil(H * PX); g.textBaseline = 'alphabetic'; g.textAlign = 'right';
+    font(500, em); g.fillStyle = dark ? '#d9d3c8' : '#35302b'; place.forEach((t, i) => g.fillText(t, cv.width, em * (1 + 1.25 * i) * PX));
+    font(400, em * .86); g.fillStyle = dark ? '#bab4a8' : '#4c453e'; g.fillText(label[1], cv.width, em * (1 + 1.25 * place.length) * PX);
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), keep(new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthWrite: false })));
-    m.position.copy(ctr).addScaledVector(right, (W - w) / 2).addScaledVector(n, .003).setY(ctr.y - h / 2 - .1 - H / 2); m.rotation.y = Math.atan2(n.x, n.z); R.scene.add(m);
+    m.position.copy(ctr).addScaledVector(right, (w - W) / 2).addScaledVector(n, .003).setY(ctr.y - h / 2 - .1 - H / 2); m.rotation.y = Math.atan2(n.x, n.z); R.scene.add(m);
   }
 }
 
