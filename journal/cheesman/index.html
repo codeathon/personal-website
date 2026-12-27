@@ -33,6 +33,7 @@ body{margin:0;color:#ece5d8;font:20px/1.6 "Iowan Old Style","Palatino Linotype",
 #title{top:0;height:100vh;height:100svh;display:flex;flex-direction:column;justify-content:center}
 h1{margin:0 0 14px;font-weight:400;font-size:clamp(44px,5.2vw,84px);line-height:1.02;text-wrap:balance}
 #title p{margin:0;color:#cfc8ba;line-height:1.45}#title .more{margin-top:1.2em;color:#ece5d8}#title .hint{margin-top:26px;color:#a49d92;font-size:17px}
+a{color:inherit;text-underline-offset:4px}.back{font-size:17px}#title .back{margin-top:4px}#sum .back{margin:6px 0 0}
 .card{transform:translateY(-50%)}.card>*{margin:0 0 .9em;text-wrap:pretty}.card>:last-child{margin:0}
 .card h2,#after h2{font-weight:400;font-size:29px;line-height:1.2;margin-bottom:.4em}
 figure{margin:0}img{display:block;width:100%;height:auto;background:#171b2a}figcaption{margin-top:8px;font-size:16px;line-height:1.4;color:#a9a297}
@@ -48,7 +49,7 @@ figure{margin:0}img{display:block;width:100%;height:auto;background:#171b2a}figc
   #read{inset:auto 0 0;transform:none;width:auto;display:grid;grid-template-columns:auto 1fr;align-items:end;gap:0 22px;padding:40px 20px max(26px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#080b16 45%)}
   #read .lap{font-size:58px;grid-row:1}#read .of{margin:0;grid-row:2;font-size:15px}#read dl{grid-row:1/3;grid-column:2;font-size:15px;gap:0 10px;justify-self:end;width:170px}
   .card{background:rgb(10 13 26/.86);padding:18px 20px;border-radius:4px}
-  #sum{justify-content:flex-start;padding-top:80px;display:grid;grid-template-columns:auto auto;align-content:start;gap:12px 28px}#sum div{font-size:30px}#sum small{font-size:15px}
+  #sum{justify-content:flex-start;padding-top:80px;display:grid;grid-template-columns:auto auto;align-content:start;gap:12px 28px}#sum .back{grid-column:1/-1;margin:0}#sum div{font-size:30px}#sum small{font-size:15px}
 }
 </style>
 </head>
@@ -59,8 +60,8 @@ figure{margin:0}img{display:block;width:100%;height:auto;background:#171b2a}figc
     <div id="read" aria-hidden="true"><div class="lap">1</div><div class="of">of 83 laps</div><dl><dt>Time</dt><dd data-k="clock"></dd><dt>Miles</dt><dd data-k="mile"></dd><dt>Climbed</dt><dd data-k="up"></dd><dt>Heart rate</dt><dd data-k="hr"></dd><dt>This lap</dt><dd data-k="time"></dd></dl></div>
   </div>
   <div id="words">
-    <header id="title"><h1>Aee, why not&nbsp;?</h1><p>Cheesman Park<br>Denver, Colorado<br>April 2025</p><p class="hint">Scroll to ride. Drag to turn it.</p></header>
-    <div id="sum"><div>83 laps<small>of a 1.2 mile loop</small></div><div>100.88 miles<small>without leaving the park</small></div><div>5,322 ft<small>climbed</small></div><div>6 h 3 min<small>riding, 7 h 41 min in all</small></div></div>
+    <header id="title"><h1>Aee, why not&nbsp;?</h1><p>Cheesman Park<br>Denver, Colorado<br>April 2025</p><p class="hint">Scroll to ride. Drag to turn it.</p><p class="back"><a href="/journal/sky/">Pick another adventure</a></p></header>
+    <div id="sum"><div>83 laps<small>of a 1.2 mile loop</small></div><div>100.88 miles<small>without leaving the park</small></div><div>5,322 ft<small>climbed</small></div><div>6 h 3 min<small>riding, 7 h 41 min in all</small></div><p class="back"><a href="/journal/sky/">Pick another adventure</a></p></div>
   </div>
 </section>
 <article id="after"></article>

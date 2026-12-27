@@ -17,7 +17,7 @@ No build step. The gallery loads three.js and its addons from `vendor/`.
 - `nav.js`: the bar on every page; add pages to `PAGES`
 - `favicon.ico`, `icons/`, `site.webmanifest`: the alpaca, used for the tab, phone home screens and link previews
 - `gallery/`, `music/`: see below
-- `journal/`: the Adventure Journal, a "Coming soon" page for now: one photograph, `/photos/coming-soon/ride-1616.jpg`, on the server like the others. `journal/cheesman/` is the first adventure, 83 laps of one park stacked into a tower; nothing links to it yet. Its words go in `story.txt` (which says how), its route is `ride.json`, made from the Strava recording by `tools/journal/laps.py`
+- `journal/`: the Adventure Journal, a "Coming soon" page for now: one photograph, `/photos/coming-soon/ride-1616.jpg`, on the server like the others.
 - `photos/`: **not in git.** Each photo at full size (`NN-large.jpg`) and 1600 px (`NN-1600.jpg`). On the server they live in `/var/www/media/photos/` and nginx serves them at `/photos/`. Locally, keep them in `photos/` next to `index.html` (ignored by git).
 - `models/bench/`, `textures/wall/`: sources for baking gallery room 1 (the pages don't load them)
 - `vendor/`: three.js and addons
@@ -102,6 +102,47 @@ sargam), meends written over it as labelled pen strokes as they are sung (`music
   `encode.sh` (HLS video sizes and audio mixes), `analyse.py` (pitch, tonic, notes, meends, loudness, spectrum)
 
 For a local preview, link the media folder into the clone: `mkdir -p media/music && ln -s /path/to/hls media/music/yaman-dhrupad`.
+
+## Adventure Journal (`/journal/`)
+
+Not open yet: `journal/index.html` says “Coming soon”, and nothing links to the rest. To open it, put `journal/sky/index.html` in its place, point “Pick another adventure” (`ride.js`, `cheesman/index.html`) at `/journal/`, and take out the `noindex` lines.
+
+`journal/sky/index.html` is the night sky where each constellation is a real ride or run. The list is `journal/rides.json`: name, place, miles and feet climbed, date, the shape of the route (0 to 1 in a box) and its stars. A ride with a `url` opens its story.
+
+`journal/cheesman/` (83 laps of one park, stacked into a tower) has a page of its own, `tower.js`. Its route is `ride.json`, made from the Strava recording by `tools/journal/laps.py`, and its `story.txt` says how to put words beside a lap.
+
+Every other adventure has a folder with the same three files, and `journal/ride.js` turns them into its page:
+
+- `ride.json`: the recording. The page shows the route and its hills, tied together: point at either one, or drag along it, and the rider moves on both, with the sky as it was at that hour. Fields: `mile`, `ft` (elevation), `min` (minutes after midnight on the day it began), `up` (feet climbed so far), `lat`, `lon`, and `temp` if it was recorded, all the same length; `legs` (where each day or part begins), `sun` (its sunrise and sunset), `parts` (their names), `places` (names on the map). The first and last miles near home are left out.
+- `story.txt`: the words, empty until they are written.
+- `index.html`: the title and description for the browser tab and link previews.
+
+The name, place, miles, climbing and date at the top of the page come from `rides.json`.
+
+### Writing a story
+
+Open the adventure's `story.txt` and write under the first lines:
+
+```
+// Lines that start with // don't show on the page.
+
+A paragraph. Leave an empty line between paragraphs.
+
+# A heading, if you want one
+
+[photo 6152: The caption]
+
+[photo 6152]
+```
+
+Photos come from `/photos/journal/FOLDER/` as `NAME-1600.jpg`. They are not in this repo.
+
+The night trail behind the front page (Blender as a Python module):
+
+```bash
+python tools/blender/trail_night.py journal/night-wide.jpg 1920 1080 64
+python tools/blender/trail_night.py journal/night-tall.jpg 1080 1920 64
+```
 
 ## Credits
 
