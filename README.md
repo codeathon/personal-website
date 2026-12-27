@@ -17,7 +17,7 @@ No build step. The gallery loads three.js and its addons from `vendor/`.
 - `nav.js`: the bar on every page; add pages to `PAGES`
 - `favicon.ico`, `icons/`, `site.webmanifest`: the alpaca, used for the tab, phone home screens and link previews
 - `gallery/`, `music/`: see below
-- `journal/`: the Adventure Journal, a "Coming soon" page for now: one photograph, `/photos/coming-soon/ride-1616.jpg`, on the server like the others
+- `journal/`: the Adventure Journal, a "Coming soon" page for now: one photograph, `/photos/coming-soon/ride-1616.jpg`, on the server like the others. `journal/cheesman/` is the first adventure, 83 laps of one park stacked into a tower; nothing links to it yet. Its words go in `story.txt` (which says how), its route is `ride.json`, made from the Strava recording by `tools/journal/laps.py`
 - `photos/`: **not in git.** Each photo at full size (`NN-large.jpg`) and 1600 px (`NN-1600.jpg`). On the server they live in `/var/www/media/photos/` and nginx serves them at `/photos/`. Locally, keep them in `photos/` next to `index.html` (ignored by git).
 - `models/bench/`, `textures/wall/`: sources for baking gallery room 1 (the pages don't load them)
 - `vendor/`: three.js and addons
