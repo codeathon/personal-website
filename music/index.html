@@ -36,6 +36,11 @@ body.arriving .panel,body.arriving #bigplay{opacity:0;pointer-events:none}
 #bigplay{position:absolute;width:54px;height:54px;border-radius:50%;border:0;background:rgb(255 248 236/.9);color:#2a1a10;display:grid;place-items:center;box-shadow:0 3px 16px rgb(0 0 0/.45);transform:translate(-50%,-50%);transition:opacity .3s}
 #bigplay svg{width:22px;height:22px;margin-left:3px}
 #bigplay.gone{opacity:0;pointer-events:none}
+/* where and when it was recorded, on the still picture; gone once the music starts */
+#where{position:absolute;container-type:size;pointer-events:none;transition:opacity 1.2s}
+#where p{position:absolute;inset:auto 0 0;margin:0;padding:9cqw 3.2cqw 2.4cqw;background:linear-gradient(transparent,rgb(0 0 0/.62));color:#e9e2d4;font:500 clamp(14px,2.75cqw,30px)/1.25 "Avenir Next","Helvetica Neue",Helvetica,Arial,sans-serif}
+#where span{display:block;font-weight:400;font-size:.84em;color:#cdc5b6}
+#where.gone,body.arriving #where,.near #where{opacity:0}
 .panel{position:fixed;background:var(--glass);backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px) saturate(1.2);border:1px solid var(--line);border-radius:14px;transition:opacity .35s}
 .panel.off{opacity:0;pointer-events:none}
 /* bottom: phrase trail, sargam roll, and the controls */
@@ -112,6 +117,7 @@ body.full #mark{bottom:1px;font-size:11px}
 body.full #room{background:#000}
 body.full #room img,body.full #spill{display:none!important}
 body.full #video{transform:none!important;width:100vw;height:var(--vh,70vh);object-fit:cover;object-position:50% 45%}   /* fill the width; trims a little off the top and bottom */
+body.full #where{left:0!important;top:0!important;width:100vw!important;height:var(--vh,70vh)!important}
 body.full #bigplay{left:50%!important;top:calc(var(--vh,70vh)/2)!important}
 body.full #notation{left:12px!important;right:12px;width:auto!important;transform:none;bottom:82px;background:rgb(10 6 4/.72)}
 body.full #roll{height:93px}
@@ -125,6 +131,7 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
   #room img,#spill{display:none!important}
   #video{position:relative;width:100%;height:100%;transform:none!important}
   #bigplay{left:50%!important;top:50%!important}
+  #where{left:0!important;top:0!important;width:100%!important;height:100%!important}
   .panel{position:relative;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;width:auto!important;margin:8px 10px 0}
   #bar{order:2;flex-wrap:wrap;height:auto;padding:8px 10px;gap:8px}
   #mixes{order:5;width:100%;justify-content:center}
@@ -161,6 +168,7 @@ body.full #bar{width:calc(100vw - 24px);bottom:14px}
   <img class="unlit" id="unlit-right" alt="">
   <canvas id="spill"></canvas>
   <video id="video" playsinline preload="metadata" aria-label="Raag Yaman, dhrupad, performed by Rohit Ainapure"></video>
+  <div id="where"><p>Portland, Oregon <span>August 2023</span></p></div>
   <button id="bigplay" type="button" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="currentColor"/></svg></button>
   <div id="dark"></div>
   <div class="alcove" id="alcove"></div>
@@ -244,6 +252,7 @@ function layout() {
   for (const el of [base, dim, ...unlit, spill]) { el.style.width = W + 'px'; el.style.height = H + 'px'; el.style.transform = `translate(${ox}px,${oy}px) scale(${s})`; }
   const [bl, br, tr, tl] = roomInfo.screen.map(([u, v]) => [ox + u * W * s, oy + v * H * s]);
   if (!document.body.classList.contains('arriving')) video.style.transform = homography(1920, 1080, [tl, tr, br, bl]);
+  const w = $('where').style; w.left = tl[0] + 'px'; w.top = tl[1] + 'px'; w.width = br[0] - tl[0] + 'px'; w.height = br[1] - tl[1] + 'px';
   const bp = $('bigplay'); bp.style.left = (tl[0] + br[0]) / 2 + 'px'; bp.style.top = (tl[1] + br[1]) / 2 + 'px';
   // the notation panel is a little wider than the screen, centred under it
   const n = $('notation'); n.style.width = Math.min(innerWidth - 40, Math.max(380, (br[0] - bl[0]) * 1.18)) + 'px';   // a little wider than the screen
@@ -323,6 +332,7 @@ const playIcon = $('playicon');
 function syncButtons() { const p = video.paused; playIcon.setAttribute('d', p ? 'M6 4l14 8-14 8z' : 'M6 4h4v16H6zM14 4h4v16h-4z');
   $('play').setAttribute('aria-label', p ? 'Play' : 'Pause'); $('bigplay').classList.toggle('gone', !p);
   document.body.classList.toggle('playing', !p || (hold !== null && wantPlay)); }      // still playing while another mix opens
+video.addEventListener('playing', () => $('where').classList.add('gone'), { once: true });
 const toggle = () => { wantPlay = video.paused; video.paused ? video.play().catch(() => {}) : video.pause(); };
 $('play').onclick = toggle; $('bigplay').onclick = toggle; video.onclick = toggle;
 for (const ev of ['play', 'playing', 'pause', 'ended']) video.addEventListener(ev, syncButtons);
