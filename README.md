@@ -51,6 +51,7 @@ PHOTO=photos/11-1600.jpg ROOM=/tmp/door/door.jpg JOURNAL=ride.jpg python tools/b
 
 `gallery/` is a white-cube gallery under a skylight, with its light computed in Blender (Cycles) and baked into textures, so it looks like the renders while running in any browser.
 
+- `gallery/labels.js`: where and when each photo was taken; the page letters it on the wall under the photo's right corner, and shows it when the photo is opened. A photo with no line gets no label.
 - `gallery/room.json`: every surface of the room with its baked texture (`gallery/lm/`), the print slots with their baked light maps, the light fittings, and the bench (`gallery/bench.glb`, its lighting baked in).
 - Each print slot has a light map with no photo in it. The page multiplies the photo in (photo × light), so any set of photos can hang in this layout without baking again. Sets are listed in `SETS` in `gallery/index.html`; `?set=name` picks one.
 - Photos load from `/photos/` (`NN-1600.jpg` in the room, `NN-large.jpg` full size).

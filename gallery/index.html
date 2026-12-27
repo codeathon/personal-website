@@ -29,7 +29,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid #2f7bff;outline-offset:2px}
 #view{position:fixed;z-index:50;inset:0;background:#0d0d0d;display:grid;place-items:center;opacity:0;transition:opacity .35s}
 #view.on{opacity:1}
-#view img{max-width:calc(100vw - 140px);max-height:calc(100vh - 80px);box-shadow:0 18px 50px rgb(0 0 0/.6)}
+#view img{max-width:calc(100vw - 140px);max-height:calc(100vh - 130px);margin-bottom:14px;box-shadow:0 18px 50px rgb(0 0 0/.6)}
+#where{position:absolute;inset:auto 0 0;margin:0;height:58px;display:grid;place-items:center;font:500 15px "Avenir Next","Helvetica Neue",Helvetica,Arial,sans-serif;color:#cfcac0;pointer-events:none}
 #view button{position:absolute;width:48px;height:48px;border:0;border-radius:50%;background:#2a2a2a;color:#fff;display:grid;place-items:center}
 #view button:hover{background:#3a3a3a}
 #close{top:18px;right:18px}#prev{left:18px;top:calc(50% - 24px)}#next{right:18px;top:calc(50% - 24px)}
@@ -37,7 +38,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #info:hover,#info[aria-expanded=true]{color:#fff;border-color:rgb(255 255 255/.7)}
 #credits{position:fixed;left:42px;bottom:8px;max-width:min(560px,calc(100vw - 60px));margin:0;padding:8px 11px;border-radius:6px;background:rgb(0 0 0/.6);font-size:11px;line-height:1.5;color:rgb(255 255 255/.8)}
 #credits a{color:inherit}
-@media(max-width:700px){#view img{max-width:100vw}#prev,#next{top:auto;bottom:24px}#prev{left:calc(50% - 60px)}#next{right:calc(50% - 60px)}.turn{top:auto;bottom:20px}#hint{bottom:86px;white-space:normal;width:max-content;max-width:calc(100vw - 40px);text-align:center;border-radius:16px}}
+@media(max-width:700px){#view img{max-width:100vw;max-height:calc(100vh - 250px);margin-bottom:60px}#where{bottom:76px}#prev,#next{top:auto;bottom:24px}#prev{left:calc(50% - 60px)}#next{right:calc(50% - 60px)}.turn{top:auto;bottom:20px}#hint{bottom:86px;white-space:normal;width:max-content;max-width:calc(100vw - 40px);text-align:center;border-radius:16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"../vendor/three.module.min.js","three/addons/":"../vendor/addons/"}}</script>
@@ -64,6 +65,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <p id="credits" hidden>3D model: <a href="https://sketchfab.com/3d-models/lowpoly-bench-a52f6f0bef614db48e13566128ae75ca" target="_blank" rel="noopener">“Lowpoly bench”</a> by <a href="https://sketchfab.com/octane2" target="_blank" rel="noopener">octane2</a>, <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> (lighting baked in) · wall texture: Poly Haven, CC0</p>
 <div id="view" hidden role="dialog" aria-modal="true" aria-label="Photo">
   <img id="big" alt="">
+  <p id="where"></p>
   <button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <button id="prev" aria-label="Previous photo"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
   <button id="next" aria-label="Next photo"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -72,6 +74,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { LABELS } from './labels.js?v=1';
 
 /* Five rooms in a ring (1 - 2 - 3 - 4 - 5 - 1). Each room's light was computed in Blender (Cycles) and baked into
    textures: room.json lists every surface with its baked texture, and every print with a baked light map that its photo
@@ -181,7 +184,7 @@ function loadRoom(i) {
         R.scene.add(gl.scene); done();
       }, undefined, done); }
     // the doorways: a stencil mask at the far edge of each, something to click, and a sign above naming the room beyond
-    const dark = new THREE.Color(room.background || '#ddd').getHSL({}).l < .35;
+    const dark = [1, 3, 5].reduce((t, k) => t + parseInt((room.background || '#dddddd').slice(k, k + 2), 16), 0) / 765 < .48;      // light lettering on the green and graphite walls, dark on the rest
     for (const d of room.doors) {
       const P = V(d.center), n = V(d.normal), j = wrap(i + (d.to === 'next' ? 1 : -1));
       const side = new THREE.Vector3(0, 1, 0).cross(n).normalize(), ry = Math.atan2(-n.x, -n.z);
@@ -202,7 +205,7 @@ function loadRoom(i) {
       R.scene.add(sign); R.hits.push(sign);
       R.doors.push({ to: d.to, j, P, n, mask, width: d.width, height: d.height, ry });
     }
-    viewpoints(R); done();
+    viewpoints(R); lettering(R, dark, keep); done();
     return R;
   });
   return R.loaded;
@@ -248,6 +251,26 @@ function wallStops(R) {
     const d = Math.min(w.room - .5, Math.max((w.width / 2 + 1.0) / Math.tan(hf), (w.height / 2 + .9) / Math.tan(vf)));   // a metre of wall either side
     return { pos: w.center.clone().addScaledVector(w.n, d).setY(1.6).toArray(), look: w.center.toArray() };
   });
+}
+
+// the place and date of every photo, lettered on the wall under its right corner; larger where the wall is seen from farther away
+function lettering(R, dark, keep) {
+  const F = '"Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif', PX = 900;      // canvas pixels to a metre of wall
+  for (const p of R.data.prints) {
+    const name = p.photo || ROOM1_SET[R.data.prints.indexOf(p)], label = LABELS[name], wall = R.walls.find(w => w.name === p.wall); if (!label || !wall) continue;
+    const away = Math.min(wall.room - .5, Math.max((wall.width / 2 + 1) / 1.05, (wall.height / 2 + .9) / .6)), em = THREE.MathUtils.clamp(.0185 * away, .068, .115);
+    const cv = document.createElement('canvas'), g = cv.getContext('2d'), font = (weight, size) => { g.font = `${weight} ${size * PX}px ${F}`; g.letterSpacing = size * PX * .012 + 'px'; };
+    const P = p.corners.map(V), n = wall.n, right = new THREE.Vector3(0, 1, 0).cross(n).normalize(), ctr = P.reduce((s, v) => s.add(v), new THREE.Vector3()).multiplyScalar(.25), w = p.width, h = w / p.aspect;
+    font(500, em); let place = [label[0]]; const comma = label[0].lastIndexOf(', ');
+    if (comma > 0 && g.measureText(label[0]).width / PX > w + .04) place = [label[0].slice(0, comma + 1), label[0].slice(comma + 2)];
+    const wide = Math.max(...place.map(t => g.measureText(t).width)) / PX, W = Math.max(wide, em * 9) + .04, H = em * (1.25 * (place.length + 1) + .3);
+    cv.width = Math.ceil(W * PX); cv.height = Math.ceil(H * PX); g.textBaseline = 'alphabetic'; g.textAlign = 'right';
+    font(500, em); g.fillStyle = dark ? '#d9d3c8' : '#35302b'; place.forEach((t, i) => g.fillText(t, cv.width, em * (1 + 1.25 * i) * PX));
+    font(400, em * .86); g.fillStyle = dark ? '#bab4a8' : '#4c453e'; g.fillText(label[1], cv.width, em * (1 + 1.25 * place.length) * PX);
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), keep(new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthWrite: false })));
+    m.position.copy(ctr).addScaledVector(right, (w - W) / 2).addScaledVector(n, .003).setY(ctr.y - h / 2 - .1 - H / 2); m.rotation.y = Math.atan2(n.x, n.z); R.scene.add(m);
+  }
 }
 
 /* ---------- moving: flights inside a room, walks between rooms ---------- */
@@ -324,7 +347,7 @@ function pick(e) { const o = under(e); if (!o) return; if ('door' in o.userData)
 
 /* ---------- full-size photo ---------- */
 const view = document.getElementById('view'), big = document.getElementById('big'); let shown = 0;
-function show(k) { const set = cur.set; shown = (k + set.length) % set.length; const n = set[shown]; big.src = PHOTOS + n + '-large.jpg'; big.alt = ALT[n] || ''; }
+function show(k) { const set = cur.set; shown = (k + set.length) % set.length; const n = set[shown]; big.src = PHOTOS + n + '-large.jpg'; big.alt = ALT[n] || ''; document.getElementById('where').textContent = (LABELS[n] || []).join(', '); }
 function openView(k) { show(k); view.hidden = false; requestAnimationFrame(() => view.classList.add('on')); document.getElementById('close').focus(); }
 function closeView() { view.classList.remove('on'); setTimeout(() => view.hidden = true, 350); }
 document.getElementById('close').onclick = closeView;
