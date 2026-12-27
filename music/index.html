@@ -36,11 +36,12 @@ body.arriving .panel,body.arriving #bigplay{opacity:0;pointer-events:none}
 #bigplay{position:absolute;width:54px;height:54px;border-radius:50%;border:0;background:rgb(255 248 236/.9);color:#2a1a10;display:grid;place-items:center;box-shadow:0 3px 16px rgb(0 0 0/.45);transform:translate(-50%,-50%);transition:opacity .3s}
 #bigplay svg{width:22px;height:22px;margin-left:3px}
 #bigplay.gone{opacity:0;pointer-events:none}
-/* where and when it was recorded, on the still picture; gone once the music starts */
-#where{position:absolute;container-type:size;pointer-events:none;transition:opacity 1.2s}
-#where p{position:absolute;inset:auto 0 0;margin:0;padding:9cqw 3.2cqw 2.4cqw;background:linear-gradient(transparent,rgb(0 0 0/.62));color:#e9e2d4;font:500 clamp(14px,2.75cqw,30px)/1.25 "Avenir Next","Helvetica Neue",Helvetica,Arial,sans-serif}
-#where span{display:block;font-weight:400;font-size:.84em;color:#cdc5b6}
-#where.gone,body.arriving #where,.near #where{opacity:0}
+/* where and when it was recorded, on the still picture: comes up once the view is in the seat (.on), gone once the music starts */
+#where{position:absolute;container-type:size;pointer-events:none;opacity:0;transition:opacity 1.2s}
+#where.on{opacity:1}
+#where p{position:absolute;inset:auto 0 0;margin:0;padding:9cqw 3.2cqw 2.4cqw;background:linear-gradient(transparent,rgb(0 0 0/.62));color:#cfc8ba;font:500 clamp(12px,2.05cqw,22px)/1.3 "Avenir Next","Helvetica Neue",Helvetica,Arial,sans-serif}
+#where span{display:block;font-weight:400;font-size:.88em;color:#b3ab9c}
+#where.gone,.near #where{opacity:0}
 .panel{position:fixed;background:var(--glass);backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px) saturate(1.2);border:1px solid var(--line);border-radius:14px;transition:opacity .35s}
 .panel.off{opacity:0;pointer-events:none}
 /* bottom: phrase trail, sargam roll, and the controls */
@@ -535,7 +536,7 @@ async function open() {
     way = await arrive({ canvas: c, video, room: info.room, src, place: () => place, glow: () => glow }).catch(e => { console.warn('arrive', e); return null; });
     if (!way) { c.remove(); document.body.classList.remove('arriving', 'off-left', 'off-right'); layout(); }
   }
-  await pic; ready(); if (!way) return;
+  await pic; ready(); if (!way) { $('where').classList.add('on'); return; }
   const b = document.createElement('button'); b.id = 'skip'; b.type = 'button'; b.textContent = 'Skip'; document.body.append(b);
   const skip = () => way.skip(), key = e => { if (['Escape', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); skip(); } };
   b.onclick = skip; $('room').addEventListener('click', skip, true); addEventListener('keydown', key, true); video.addEventListener('play', skip); addEventListener('resize', small);
@@ -544,6 +545,7 @@ async function open() {
   b.remove(); $('room').removeEventListener('click', skip, true); removeEventListener('keydown', key, true); video.removeEventListener('play', skip); removeEventListener('resize', small);
   document.body.classList.remove('arriving'); layout();
   $('arrive').style.opacity = 0; setTimeout(() => way.free(), 700);        // the same view underneath, finished
+  setTimeout(() => $('where').classList.add('on'), 700);
   setTimeout(() => document.body.classList.remove('off-left'), 900); setTimeout(() => document.body.classList.remove('off-right'), 1900);      // a breath, then one lamp, then the other
 }
 open().catch(e => { console.warn('room', e); document.body.classList.remove('arriving', 'off-left', 'off-right'); $('loading')?.remove(); window.READY = true; });
