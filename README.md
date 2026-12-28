@@ -111,6 +111,10 @@ Not open yet: `journal/index.html` says “Coming soon”, and nothing links to 
 
 `journal/cheesman/` (83 laps of one park, stacked into a tower) has a page of its own, `tower.js`. Its route is `ride.json`, made from the Strava recording by `tools/journal/laps.py`, and its `story.txt` says how to put words beside a lap.
 
+`journal/everything-hurts/` also has its own page, `land.js`: the real land round the run as stacked contour lines. `land.json` is made by `tools/journal/land.py` from `ride.json` and pictures of the elevation from the US Geological Survey (3DEP, public domain); `sky.webp`, its picture in the night sky, is the page's canvas at `?still`. Its `story.txt` puts words and photos beside a time of day.
+
+In `rides.json`, `say` is the one line under a shape in the sky, and `pic` a picture to show in place of the bare route.
+
 Every other adventure has a folder with the same three files, and `journal/ride.js` turns them into its page:
 
 - `ride.json`: the recording. The page shows the route and its hills, tied together: point at either one, or drag along it, and the rider moves on both, with the sky as it was at that hour. Fields: `mile`, `ft` (elevation), `min` (minutes after midnight on the day it began), `up` (feet climbed so far), `lat`, `lon`, and `temp` if it was recorded, all the same length; `legs` (where each day or part begins), `sun` (its sunrise and sunset), `parts` (their names), `places` (names on the map). The first and last miles near home are left out.

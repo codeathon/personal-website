@@ -1,4 +1,29 @@
 // Everything Hurts
 // Write the story under these lines. Lines that start with // don't show on the page.
+//
+// A time of day on a line of its own, such as [11:51 am], puts everything under it beside the moment you were there, until the next time.
+// The run went from 7:31 am to 4:13 pm.
 // Leave an empty line between paragraphs. A line that starts with "# " is a heading.
-// A photo is a line of its own:  [photo 6152]  or, with a caption,  [photo 6152: The caption]
+// A photo is a line of its own:  [photo 7158]  or, with a caption,  [photo 7158: The caption].  A short film, without sound:  [clip 7150]
+// Photos there are: 7156 7158 (10:10 am), 7161 7165 (11:09 am), 7166 (11:18 am), 7174 7175 7180 (11:51 am), 7183 (12:14 pm). Films: 7150 (7:50 am), 7172 (11:50 am).
+// Words before the first time go under the title. Words after [end] go at the very end.
+
+[7:50 am]
+
+[clip 7150]
+
+[10:10 am]
+
+[photo 7158]
+
+[11:09 am]
+
+[photo 7165]
+
+[11:51 am]
+
+[photo 7180]
+
+[12:14 pm]
+
+[photo 7183]

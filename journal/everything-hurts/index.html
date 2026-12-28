@@ -2,22 +2,60 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Everything Hurts · Rohit Ainapure</title>
+<title>Everything Hurts – Rohit Ainapure</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Bridge Burner 50k, Cañon City. 33 miles, 4,436 ft up. November 2023.">
+<meta name="description" content="I ran around the Royal Gorge, and everything hurt.">
 <meta name="robots" content="noindex">      <!-- until the journal opens -->
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icons/alpaca-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Rohit Ainapure"><meta property="og:url" content="https://rohitainapure.com/journal/everything-hurts/">
-<meta property="og:title" content="Everything Hurts"><meta property="og:description" content="Bridge Burner 50k, Cañon City. 33 miles, 4,436 ft up. November 2023.">
+<meta property="og:title" content="Everything Hurts"><meta property="og:description" content="I ran around the Royal Gorge, and everything hurt.">
 <meta property="og:image" content="https://rohitainapure.com/icons/alpaca-512.png"><meta name="twitter:card" content="summary">
 <script src="/nav.js?v=3" defer></script>
+<style>
+/* One run round the Royal Gorge. The land is its contour lines, stacked like the laps of ../cheesman/; scrolling runs it.
+   land.json is the land and the route (made by tools/journal/land.py), ride.json the clock, story.txt the words and photos, each at its time of day. */
+*{box-sizing:border-box}
+html{--bar:#0a0d1a;background:#080b16}
+body{margin:0;color:#ece5d8;font:20px/1.6 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;overflow-x:hidden}
+a{color:inherit;text-underline-offset:4px}
+#run{position:relative}
+#stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#080b16}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}#stage canvas.held{cursor:grabbing}
+#clock{position:absolute;right:max(26px,5vw);bottom:9vh;font-size:44px;line-height:1;font-variant-numeric:lining-nums tabular-nums;color:#ece5d8;pointer-events:none;text-shadow:0 0 14px #080b16,0 0 6px #080b16,0 0 3px #080b16}
+.place{position:absolute;left:0;top:0;white-space:nowrap;font-size:17px;line-height:1.2;color:#dcd5c7;opacity:0;transition:opacity .5s;pointer-events:none;text-shadow:0 0 8px #080b16,0 0 3px #080b16,0 0 3px #080b16}
+#words{position:absolute;inset:0;pointer-events:none}
+#words>*{position:absolute;left:max(24px,6vw);width:min(400px,28vw);pointer-events:auto}
+#title{top:0;height:100vh;height:100svh;display:flex;flex-direction:column;justify-content:center;width:min(440px,33vw)!important}
+h1{margin:0 0 18px;font-weight:400;font-size:clamp(36px,3.7vw,60px);line-height:1.1;text-wrap:balance}
+#title p{margin:0;color:#cfc8ba;line-height:1.45}#title .more{margin-top:1.2em;color:#ece5d8}#title .hint{margin-top:26px;color:#a49d92;font-size:17px}.back{font-size:17px}#title .back{margin-top:4px}
+.card>*{margin:0 0 .9em;text-wrap:pretty}.card>:last-child{margin:0}
+.card h2,#after h2{font-weight:400;font-size:29px;line-height:1.2;margin-bottom:.4em}
+figure{margin:0}img,video{display:block;max-width:100%;max-height:62vh;background:#171b2a}figcaption{margin-top:8px;font-size:16px;line-height:1.4;color:#a9a297}
+#after{width:min(680px,100% - 44px);margin:0 auto;padding:12vh 0 16vh}#after>*{margin:0 0 1.15em;text-wrap:pretty}#after figure{margin:2.6em 0}
+#sorry{position:absolute;inset:auto 0 50%;text-align:center}
+@media(max-width:900px),(max-aspect-ratio:1/1){
+  body{font-size:18px}
+  #words>*,#title{left:20px;width:min(520px,100% - 40px)!important}
+  #title{justify-content:flex-start;padding-top:84px}h1{font-size:33px;margin-bottom:10px}#title .hint{margin-top:10px}
+  img,video{max-height:44vh}.card>p{background:rgb(10 13 26/.86);padding:14px 16px;border-radius:4px}
+  #clock{right:20px;bottom:34px;font-size:32px}.place{font-size:15px}
+}
+</style>
 </head>
 <body>
-<!-- The map and hills are ../ride.js with ride.json. The words go in story.txt. -->
-<main></main>
-<script src="../ride.js?v=1"></script>
+<section id="run">
+  <div id="stage">
+    <canvas role="img" aria-label="The hills and canyons round the Royal Gorge as stacked contour lines, with the route of the run over them"></canvas>
+    <div id="clock" aria-hidden="true"></div>
+  </div>
+  <div id="words">
+    <header id="title"><h1>I ran around the Royal Gorge, and everything hurt.</h1><p>Cañon City, Colorado<br>November 2023</p><p class="hint">Scroll to run. Drag to turn the land.</p><p class="back"><a href="/journal/sky/">Pick another adventure</a></p></header>
+  </div>
+</section>
+<article id="after"><p class="back"><a href="/journal/sky/">Pick another adventure</a></p></article>
+<script type="module" src="land.js?v=1"></script>
 </body>
 </html>
