@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <title>Aee, why not ? – Rohit Ainapure</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="83 laps of Cheesman Park, Denver, Colorado. 100.88 miles, April 2025.">
+<meta name="description" content="A hundred miles around my favorite park in Denver, with two friends.">
 <meta name="robots" content="noindex">      <!-- until the journal opens -->
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icons/alpaca-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Rohit Ainapure"><meta property="og:url" content="https://rohitainapure.com/journal/cheesman/">
-<meta property="og:title" content="Aee, why not ?"><meta property="og:description" content="83 laps of Cheesman Park, Denver, Colorado. 100.88 miles, April 2025.">
+<meta property="og:title" content="Aee, why not ?"><meta property="og:description" content="A hundred miles around my favorite park in Denver, with two friends.">
 <meta property="og:image" content="https://rohitainapure.com/icons/alpaca-512.png"><meta name="twitter:card" content="summary">
 <script src="/nav.js?v=3" defer></script>
 <style>
@@ -27,29 +27,29 @@ body{margin:0;color:#ece5d8;font:20px/1.6 "Iowan Old Style","Palatino Linotype",
 .stop::before{content:"";position:absolute;left:4px;top:50%;width:28px;height:1px;background:#cfc8ba;opacity:.6}
 #read{position:absolute;right:max(26px,5vw);top:50%;transform:translateY(-50%);width:190px;font-variant-numeric:lining-nums tabular-nums;pointer-events:none;transition:opacity .5s}
 #read .lap{font-size:88px;line-height:.95;margin-left:-4px}#read .of{color:#a49d92;font-size:18px;margin:2px 0 20px}
-#read dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:18px;line-height:1.45}#read dt{color:#a49d92}#read dd{margin:0;text-align:right}
+#read .clock{font-size:26px;line-height:1.2;margin-bottom:14px}#read .with{font-size:19px;line-height:1.45;opacity:0;transition:opacity .5s}
 #words{position:absolute;inset:0;pointer-events:none}
 #words>*{position:absolute;left:max(24px,6vw);width:min(400px,28vw);pointer-events:auto}
 #title{top:0;height:100vh;height:100svh;display:flex;flex-direction:column;justify-content:center}
 h1{margin:0 0 14px;font-weight:400;font-size:clamp(44px,5.2vw,84px);line-height:1.02;text-wrap:balance}
-#title p{margin:0;color:#cfc8ba;line-height:1.45}#title .more{margin-top:1.2em;color:#ece5d8}#title .hint{margin-top:26px;color:#a49d92;font-size:17px}
+#title p{margin:0;color:#cfc8ba;line-height:1.45}#title .more{margin-top:1.2em;color:#ece5d8;text-wrap:pretty}#title .hint{margin-top:26px;color:#a49d92;font-size:17px}
 a{color:inherit;text-underline-offset:4px}.back{font-size:17px}#title .back{margin-top:4px}#sum .back{margin:6px 0 0}
 .card{transform:translateY(-50%)}.card>*{margin:0 0 .9em;text-wrap:pretty}.card>:last-child{margin:0}
 .card h2,#after h2{font-weight:400;font-size:29px;line-height:1.2;margin-bottom:.4em}
 figure{margin:0}img{display:block;width:100%;height:auto;background:#171b2a}figcaption{margin-top:8px;font-size:16px;line-height:1.4;color:#a9a297}
 .guide{border:1px dashed #5b6076;padding:14px 18px;color:#a9adbd;font-size:17px;line-height:1.4}
 #sum{bottom:0;height:100vh;height:100svh;display:flex;flex-direction:column;justify-content:center;gap:16px;font-variant-numeric:lining-nums}
-#sum div{font-size:clamp(32px,3.2vw,50px);line-height:1.05}#sum small{display:block;font-size:17px;line-height:1.4;color:#a49d92}
+#sum p:first-child{margin:0;font-size:clamp(34px,3.6vw,56px);line-height:1.22}
 #after{width:min(680px,100% - 44px);margin:0 auto;padding:12vh 0 18vh}#after:empty{display:none}#after>*{margin:0 0 1.15em;text-wrap:pretty}#after figure{margin:2.6em 0}
 #sorry{position:absolute;inset:auto 0 50%;text-align:center}
 @media(max-width:900px),(max-aspect-ratio:1/1){
   body{font-size:18px}
   #words>*{left:20px;width:min(520px,100% - 40px)}
-  #title{justify-content:flex-start;padding-top:84px}h1{font-size:44px;margin-bottom:8px}#title .hint{margin-top:10px}
+  #title{justify-content:flex-start;padding-top:84px}h1{font-size:44px;margin-bottom:8px}#title .hint{margin-top:10px}#title .more{margin-top:.8em}
   #read{inset:auto 0 0;transform:none;width:auto;display:grid;grid-template-columns:auto 1fr;align-items:end;gap:0 22px;padding:40px 20px max(26px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#080b16 45%)}
-  #read .lap{font-size:58px;grid-row:1}#read .of{margin:0;grid-row:2;font-size:15px}#read dl{grid-row:1/3;grid-column:2;font-size:15px;gap:0 10px;justify-self:end;width:170px}
+  #read .lap{font-size:58px;grid-row:1}#read .of{margin:0;grid-row:2;font-size:15px}#read .clock{grid-row:2;grid-column:2;justify-self:end;font-size:22px;margin:0}#read .with{grid-column:2;grid-row:1;justify-self:end;font-size:16px;padding-bottom:22px}#read .with+.with{padding-bottom:0}
   .card{background:rgb(10 13 26/.86);padding:18px 20px;border-radius:4px}
-  #sum{justify-content:flex-start;padding-top:80px;display:grid;grid-template-columns:auto auto;align-content:start;gap:12px 28px}#sum .back{grid-column:1/-1;margin:0}#sum div{font-size:30px}#sum small{font-size:15px}
+  #sum{justify-content:flex-start;padding-top:84px;gap:14px}#sum p:first-child{font-size:34px}
 }
 </style>
 </head>
@@ -57,14 +57,14 @@ figure{margin:0}img{display:block;width:100%;height:auto;background:#171b2a}figc
 <section id="ride">
   <div id="stage">
     <canvas role="img" aria-label="The route of the ride: the loop round Cheesman Park, drawn 83 times, each lap a little above the one before, so that they build a tower"></canvas>
-    <div id="read" aria-hidden="true"><div class="lap">1</div><div class="of">of 83 laps</div><dl><dt>Time</dt><dd data-k="clock"></dd><dt>Miles</dt><dd data-k="mile"></dd><dt>Climbed</dt><dd data-k="up"></dd><dt>Heart rate</dt><dd data-k="hr"></dd><dt>This lap</dt><dd data-k="time"></dd></dl></div>
+    <div id="read" aria-hidden="true"><div class="lap">1</div><div class="of">of 83 laps</div><div class="clock" data-k="clock"></div></div>
   </div>
   <div id="words">
     <header id="title"><h1>Aee, why not&nbsp;?</h1><p>Cheesman Park<br>Denver, Colorado<br>April 2025</p><p class="hint">Scroll to ride. Drag to turn it.</p><p class="back"><a href="/journal/sky/">Pick another adventure</a></p></header>
-    <div id="sum"><div>83 laps<small>of a 1.2 mile loop</small></div><div>100.88 miles<small>without leaving the park</small></div><div>5,322 ft<small>climbed</small></div><div>6 h 3 min<small>riding, 7 h 41 min in all</small></div><p class="back"><a href="/journal/sky/">Pick another adventure</a></p></div>
+    <div id="sum"><p>One small park.<br>83 laps.<br>Two friends.</p><p class="back"><a href="/journal/sky/">Pick another adventure</a></p></div>
   </div>
 </section>
 <article id="after"></article>
-<script type="module" src="tower.js?v=1"></script>
+<script type="module" src="tower.js?v=2"></script>
 </body>
 </html>

@@ -8,4 +8,22 @@
 // It is read from /photos/journal/cheesman/NAME-1600.jpg on the server.
 // Words before the first [lap ...] line go under the title. Words after [end] go at the very end, below the finished tower.
 //
+// Who rode with me, and which laps: a line for each friend. More than one stretch is fine:  [with Sam: laps 1 to 20, 41 to 60]
+//
 // To see where the laps fall while there are no words yet, open the page with ?guide at the end of its address.
+
+// WHEN they rode is a guess until it is filled in: 75 miles is about 62 laps, and an hour is about 13.
+[with a friend: laps 1 to 62]
+[with another friend: laps 41 to 53]
+
+Cheesman is my favorite park in Denver. I lived one block from it, and I loved riding it.
+
+For a year I had this idea to ride 100 miles around it. That weekend I finally decided to do it.
+
+[lap 14]
+
+I’ve never seen anyone else do it. It is a very small park: four minutes a lap, for six hours.
+
+[lap 28]
+
+Two friends joined me. One rode about 75 miles of it with me. The other rode with me for about an hour.
