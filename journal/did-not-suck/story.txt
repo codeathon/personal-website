@@ -1,4 +1,45 @@
-// Did Not Suck
+// I walked up a river in December (Did Not Suck)
 // Write the story under these lines. Lines that start with // don't show on the page.
+//
+// A time of day on a line of its own, such as [10:49 am], starts a new place on the river. Its photo or film fills the side of the page, and the words under it stand beside it.
+// Each time has one photo or film:  [photo 8293]  or, for a film without sound,  [clip 8364].  After a colon goes what is in it, for people who can't see it.
 // Leave an empty line between paragraphs. A line that starts with "# " is a heading.
-// A photo is a line of its own:  [photo 6152]  or, with a caption,  [photo 6152: The caption]
+// Words before the first time go under the title. Words after [end] go at the very end.
+
+[clip 8364: Looking up the narrows from the water]
+
+[10:43 am]
+
+[clip 8291: The river where the walk in it starts]
+
+[10:49 am]
+
+[photo 8293: Standing in the river in waders]
+
+[10:56 am]
+
+[photo 8301: Looking down at boots in clear, moving water]
+
+[11:10 am]
+
+[photo 8312: A thin waterfall coming down the rock into the river]
+
+[11:33 am]
+
+[photo 8313: Two dark walls with sunlit rock between them]
+
+[11:50 am]
+
+[photo 8322: The canyon seen from under an overhang]
+
+[12:13 pm]
+
+[clip 8336: Fast white water against the wall]
+
+[12:46 pm]
+
+[photo 8378: Pale green water under a curved wall]
+
+[12:48 pm]
+
+[photo 8385: A dark slot with a little sun at the far end]
