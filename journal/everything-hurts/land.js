@@ -4,7 +4,7 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = v => (v =
 const OPEN = 70, CLOSE = 110, PACE = 1.15;                   // scrolling, in % of the window's height: from the whole land down to the runner, back up at the end, and for each minute of the run
 const TALL = 1.7;                                            // the hills are drawn this much taller than they are
 const PLACES = [['Tunnel Drive', 1.7], ['Royal Gorge Bridge', 16.74], ['Temple Canyon', 24.4]];      // each at its mile
-const STILL = new URLSearchParams(location.search).has('still');      // the picture for the night sky: only the lines, fewer of them, on nothing
+const STILL = new URLSearchParams(location.search).has('still');      // the picture for the night sky: the view at the end of the page, only the lines, on nothing
 const get = (u, how) => fetch(u, { cache: 'no-cache' }).then(r => { if (!r.ok) throw r.status; return r[how](); });
 const [L, R] = await Promise.all([get('land.json', 'json'), get('ride.json', 'json')]).catch(() => []), gl = R && canvas.getContext('webgl', { antialias: true, alpha: STILL, preserveDrawingBuffer: STILL });
 if (!gl) { const p = document.createElement('p'); p.id = 'sorry'; p.textContent = R ? 'This browser can’t draw the land.' : 'The run didn’t load. Reload the page to try again.'; stage.append(p); throw new Error('no land'); }
@@ -19,7 +19,7 @@ const ribbon = parts => {                                   // [points, value of
   for (const [p, val] of parts) for (let i = 0; i < p.length - 1; i++) for (const [e, s] of [[0, -1], [0, 1], [1, -1], [1, -1], [0, 1], [1, 1]]) { v.set(p[i], o); v.set(p[i + 1], o + 3); v[o + 6] = e; v[o + 7] = s; v[o + 8] = val(i + e); o += 9; }
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW); return { buf, n: n * 6 };
 };
-const contours = ribbon(L.lines.filter(l => !STILL || (l[0] % 80 === 0 && l.length > 130)).map(l => { const p = [], f = []; for (let i = 1; i < l.length; i += 3) { p.push([l[i] / 1000, up(l[0]), l[i + 1] / 1000]); f.push(l[i + 2] / 99); } return [p, i => f[i]]; }));
+const contours = ribbon(L.lines.map(l => { const p = [], f = []; for (let i = 1; i < l.length; i += 3) { p.push([l[i] / 1000, up(l[0]), l[i + 1] / 1000]); f.push(l[i + 2] / 99); } return [p, i => f[i]]; }));
 const river = ribbon([[L.river.map(q => [q[0] / 1000, up(q[1] + 4), q[2] / 1000]), i => L.river[i][3] / 99]]), path = ribbon([[P, i => i]]);
 const top = Math.max(...L.lines.map(l => l[0])), ground = (() => {
   const { x, z, step, w, h } = L.grid, rows = h.length / w, v = new Float32Array(h.length * 3), tri = [], full = new Int32Array(h.length);
@@ -60,8 +60,8 @@ const time = s => { let i = 1; while (i < way.length - 1 && way[i][0] < s) i++; 
 
 const FOV = 28 * Math.PI / 180, fit = v => v / 2 / Math.tan(FOV / 2);
 function camera(open, close, f, turn) {                      // the whole land from the south-east, then beside the runner and slowly round, and the whole land again
-  const aspect = W / H, whole = Math.max(0, 1 - open + close), q = lerp(calmPath, f), pitch = mix(27, 41, whole) * Math.PI / 180, yaw = (mix(22, mix(10, 172, f / (N - 1)), 1 - whole) + (close > 0 ? close * 150 : 0)) * Math.PI / 180 + turn;
-  const dist = mix(fit(small ? 6.2 : 4.4), fit(STILL ? 9.6 : small ? Math.max(9, 11.2 / aspect) : Math.max(9.2, 17.5 / aspect)), whole), t = [mix(q[0], 0, whole), mix(q[1], up(330), whole), mix(q[2], 0, whole)];
+  const aspect = W / H, whole = Math.max(0, 1 - open + close), q = lerp(calmPath, f), pitch = mix(27, 41, whole) * Math.PI / 180, yaw = (mix(22, mix(10, 172, f / (N - 1)), 1 - whole) + (STILL ? 150 : close > 0 ? close * 150 : 0)) * Math.PI / 180 + turn;
+  const dist = mix(fit(small ? 6.2 : 4.4), fit(STILL ? 9.4 : small ? Math.max(9, 11.2 / aspect) : Math.max(9.2, 17.5 / aspect)), whole), t = [mix(q[0], 0, whole), mix(q[1], up(330), whole), mix(q[2], 0, whole)];
   const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), r = [cy, 0, -sy], n = [-sy * cp, -sp, -cy * cp], u = [-sy * sp, cp, -cy * sp], eye = [t[0] + sy * cp * dist, t[1] + sp * dist, t[2] + cy * cp * dist], d = v => -(v[0] * eye[0] + v[1] * eye[1] + v[2] * eye[2]);
   const V = new Float32Array([r[0], u[0], -n[0], 0, r[1], u[1], -n[1], 0, r[2], u[2], -n[2], 0, d(r), d(u), -d(n), 1]), k = 1 / Math.tan(FOV / 2), a = 1, b = 120, ox = small || STILL ? 0 : .27 * (1 - close), oy = small && !STILL ? -.3 * (1 - close) : 0;
   return { m: mul(new Float32Array([k / aspect, 0, 0, 0, 0, k, 0, 0, -ox, -oy, (a + b) / (a - b), -1, 0, 0, 2 * a * b / (a - b), 0]), V), dist };
@@ -79,8 +79,8 @@ function frame() {
   gl.enable(gl.DEPTH_TEST); gl.colorMask(!STILL, !STILL, !STILL, !STILL); gl.useProgram(plain.p); bind(ground.buf, plain, [['a', 0]], 12); gl.uniformMatrix4fv(plain.view, false, cam.m); gl.polygonOffset(1.5, 4); gl.drawArrays(gl.TRIANGLES, 0, ground.n); gl.polygonOffset(0, 0); gl.colorMask(true, true, true, true); gl.depthMask(false);
   gl.useProgram(line.p); gl.uniformMatrix4fv(line.view, false, cam.m); gl.uniform2f(line.size, canvas.width / 2, canvas.height / 2); gl.uniform1f(line.top, up(top * .92)); gl.uniform1f(line.focus, cam.dist);
   const strip = (what, kind, wide, o, head = 1e9) => { bind(what.buf, line, [['a', 0], ['b', 12], ['c', 24]], 36); gl.uniform1f(line.kind, kind); gl.uniform1f(line.wide, wide * D * (STILL ? 1 : thick)); gl.uniform1f(line.o, o); gl.uniform1f(line.head, head); gl.drawArrays(gl.TRIANGLES, 0, what.n); };
-  const all = 1 - open + close; strip(contours, 0, STILL ? 3.4 : mix(1.35, 1.1, clamp(all)), STILL ? .8 : .62); strip(river, 1, STILL ? 5 : 2.2, STILL ? .95 : .75);
-  gl.disable(gl.DEPTH_TEST); strip(path, 2, 1.6, STILL ? .5 : .2); if (f > 0) strip(path, 2, 2.6, .3, f); gl.enable(gl.DEPTH_TEST); if (f > 0) strip(path, 2, STILL ? 6.5 : 3.4, 1, f); gl.disable(gl.DEPTH_TEST);
+  const all = 1 - open + close; strip(contours, 0, STILL ? 1.3 : mix(1.35, 1.1, clamp(all)), STILL ? .8 : .62); strip(river, 1, STILL ? 4.5 : 2.2, STILL ? .95 : .75);
+  gl.disable(gl.DEPTH_TEST); strip(path, 2, 1.6, STILL ? .5 : .2); if (f > 0) strip(path, 2, 2.6, .3, f); gl.enable(gl.DEPTH_TEST); if (f > 0) strip(path, 2, STILL ? 4.2 : 3.4, 1, f); gl.disable(gl.DEPTH_TEST);
   if (!STILL && close < 1) { gl.useProgram(dot.p); bind(spot, dot, [], 12); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lerp(P, f)), gl.DYNAMIC_DRAW); bind(spot, dot, [['a', 0]], 12); gl.uniformMatrix4fv(dot.view, false, cam.m); gl.uniform1f(dot.big, 50 * D * (1 - close)); gl.uniform1f(dot.star, 0); gl.drawArrays(gl.POINTS, 0, 1); }
   const h = Math.floor(t / 60), c = `${(h + 11) % 12 + 1}:${String(Math.floor(t % 60)).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; if (clock.textContent !== c) clock.textContent = c; clock.style.opacity = Math.min(ease((now - OPEN * .5) / 30), 1 - close);
   for (const { i, e } of names) { const p = P[i], m = cam.m, w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15], x = ((m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w + 1) / 2 * W, y = (1 - (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w) / 2 * H; e.style.opacity = !STILL && (all > .8 || Math.abs(R.min[i] - t) < 45) && x > (small ? 0 : W * .36) && x < W - 170 && y > 60 && y < H - 40 ? 1 : 0; e.style.transform = `translate(${(x + 16).toFixed(1)}px,${(y - 20).toFixed(1)}px)`; }
