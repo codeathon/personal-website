@@ -113,6 +113,8 @@ Not open yet: `journal/index.html` says “Coming soon”, and nothing links to 
 
 `journal/everything-hurts/` also has its own page, `land.js`: the real land round the run as stacked contour lines. `land.json` is made by `tools/journal/land.py` from `ride.json` and pictures of the elevation from the US Geological Survey (3DEP, public domain); `sky.webp`, its picture in the night sky, is the page's canvas at `?still`. Its `story.txt` puts words and photos beside a time of day.
 
+`did-not-suck/sky.webp`, the canyon in the night sky, is made in a copy of `tools/journal/river/`: `gcc -O3 -march=native -ffast-math -fopenmp r.c -o r -lm`, then `prep.py`, `geo.py` and `sky.py` (`z.jpg` is the elevation from the US Geological Survey; `mock.py` draws the canyon from the water too).
+
 In `rides.json`, `say` is the one line under a shape in the sky, and `pic` a picture to show in place of the bare route.
 
 Every other adventure has a folder with the same three files, and `journal/ride.js` turns them into its page:
