@@ -1,11 +1,8 @@
-// Aee, why not ?  (83 laps of Cheesman Park)
+// Same but different (83 laps of Cheesman Park)
 // Write the story under these lines. Lines that start with // don't show on the page.
-//
-// [lap 20] on a line of its own puts everything under it beside lap 20 of the tower, until the next [lap ...] line.
-// Any lap from 1 to 83 works; the long stops were on laps 37 (28 minutes), 40 (28), 58 (22) and 67 (11).
 // Leave an empty line between paragraphs. A line that starts with "# " is a heading.
 // A photo is a line of its own:  [photo NAME]  or, with a caption,  [photo NAME: The caption]
-// It is read from /photos/journal/cheesman/NAME-1600.jpg on the server.
-// Words before the first [lap ...] line go under the title. Words after [end] go at the very end, below the finished tower.
-//
-// To see where the laps fall while there are no words yet, open the page with ?guide at the end of its address.
+
+Cheesman is my favorite park in Denver. I lived one block from it, and I loved riding it.
+
+For a year I had this idea to ride 100 miles around it. That weekend I finally decided to do it. Two friends joined me for parts of it.

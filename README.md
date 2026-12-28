@@ -109,7 +109,7 @@ Not open yet: `journal/index.html` says “Coming soon”, and nothing links to 
 
 `journal/sky/index.html` is the night sky where each constellation is a real ride or run. The list is `journal/rides.json`: name, place, miles and feet climbed, date, the shape of the route (0 to 1 in a box) and its stars. A ride with a `url` opens its story.
 
-`journal/cheesman/` (83 laps of one park, stacked into a tower) has a page of its own, `tower.js`. Its route is `ride.json`, made from the Strava recording by `tools/journal/laps.py`, and its `story.txt` says how to put words beside a lap.
+`journal/cheesman/` (83 laps of one park) is only a title and the outline of the park, which is in its `index.html`; its words go in `story.txt`.
 
 `journal/everything-hurts/` also has its own page, `land.js`: the real land round the run as stacked contour lines. `land.json` is made by `tools/journal/land.py` from `ride.json` and pictures of the elevation from the US Geological Survey (3DEP, public domain); `sky.webp`, its picture in the night sky, is the page's canvas at `?still`. Its `story.txt` puts words and photos beside a time of day.
 

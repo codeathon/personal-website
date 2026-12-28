@@ -2,69 +2,52 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Aee, why not ? – Rohit Ainapure</title>
+<title>Same but different – Rohit Ainapure</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="83 laps of Cheesman Park, Denver, Colorado. 100.88 miles, April 2025.">
+<meta name="description" content="83 laps around my fav Denver park.">
 <meta name="robots" content="noindex">      <!-- until the journal opens -->
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/icons/alpaca-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Rohit Ainapure"><meta property="og:url" content="https://rohitainapure.com/journal/cheesman/">
-<meta property="og:title" content="Aee, why not ?"><meta property="og:description" content="83 laps of Cheesman Park, Denver, Colorado. 100.88 miles, April 2025.">
+<meta property="og:title" content="Same but different"><meta property="og:description" content="83 laps around my fav Denver park.">
 <meta property="og:image" content="https://rohitainapure.com/icons/alpaca-512.png"><meta name="twitter:card" content="summary">
 <script src="/nav.js?v=3" defer></script>
 <style>
-/* One ride, 83 times round the same park. Scrolling rides it: the loop seen from above, as on a map, then each lap laid on top of the last.
-   ride.json is the recording (made by tools/journal/laps.py), story.txt the words and photos, each beside its lap. */
 *{box-sizing:border-box}
 html{--bar:#0a0d1a;background:#080b16}
-body{margin:0;color:#ece5d8;font:20px/1.6 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;overflow-x:hidden}
-#ride{position:relative}
-#stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:linear-gradient(#070a14,#0d1120)}
-#stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}#stage canvas.held{cursor:grabbing}
-.stop{position:absolute;left:0;top:0;white-space:nowrap;font-size:16px;line-height:1.2;color:#cfc8ba;padding-left:38px;opacity:0;transition:opacity .4s;pointer-events:none;text-shadow:0 0 8px #080b16,0 0 3px #080b16}
-.stop::before{content:"";position:absolute;left:4px;top:50%;width:28px;height:1px;background:#cfc8ba;opacity:.6}
-#read{position:absolute;right:max(26px,5vw);top:50%;transform:translateY(-50%);width:190px;font-variant-numeric:lining-nums tabular-nums;pointer-events:none;transition:opacity .5s}
-#read .lap{font-size:88px;line-height:.95;margin-left:-4px}#read .of{color:#a49d92;font-size:18px;margin:2px 0 20px}
-#read dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:18px;line-height:1.45}#read dt{color:#a49d92}#read dd{margin:0;text-align:right}
-#words{position:absolute;inset:0;pointer-events:none}
-#words>*{position:absolute;left:max(24px,6vw);width:min(400px,28vw);pointer-events:auto}
-#title{top:0;height:100vh;height:100svh;display:flex;flex-direction:column;justify-content:center}
-h1{margin:0 0 14px;font-weight:400;font-size:clamp(44px,5.2vw,84px);line-height:1.02;text-wrap:balance}
-#title p{margin:0;color:#cfc8ba;line-height:1.45}#title .more{margin-top:1.2em;color:#ece5d8}#title .hint{margin-top:26px;color:#a49d92;font-size:17px}
-a{color:inherit;text-underline-offset:4px}.back{font-size:17px}#title .back{margin-top:4px}#sum .back{margin:6px 0 0}
-.card{transform:translateY(-50%)}.card>*{margin:0 0 .9em;text-wrap:pretty}.card>:last-child{margin:0}
-.card h2,#after h2{font-weight:400;font-size:29px;line-height:1.2;margin-bottom:.4em}
-figure{margin:0}img{display:block;width:100%;height:auto;background:#171b2a}figcaption{margin-top:8px;font-size:16px;line-height:1.4;color:#a9a297}
-.guide{border:1px dashed #5b6076;padding:14px 18px;color:#a9adbd;font-size:17px;line-height:1.4}
-#sum{bottom:0;height:100vh;height:100svh;display:flex;flex-direction:column;justify-content:center;gap:16px;font-variant-numeric:lining-nums}
-#sum div{font-size:clamp(32px,3.2vw,50px);line-height:1.05}#sum small{display:block;font-size:17px;line-height:1.4;color:#a49d92}
-#after{width:min(680px,100% - 44px);margin:0 auto;padding:12vh 0 18vh}#after:empty{display:none}#after>*{margin:0 0 1.15em;text-wrap:pretty}#after figure{margin:2.6em 0}
-#sorry{position:absolute;inset:auto 0 50%;text-align:center}
-@media(max-width:900px),(max-aspect-ratio:1/1){
-  body{font-size:18px}
-  #words>*{left:20px;width:min(520px,100% - 40px)}
-  #title{justify-content:flex-start;padding-top:84px}h1{font-size:44px;margin-bottom:8px}#title .hint{margin-top:10px}
-  #read{inset:auto 0 0;transform:none;width:auto;display:grid;grid-template-columns:auto 1fr;align-items:end;gap:0 22px;padding:40px 20px max(26px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#080b16 45%)}
-  #read .lap{font-size:58px;grid-row:1}#read .of{margin:0;grid-row:2;font-size:15px}#read dl{grid-row:1/3;grid-column:2;font-size:15px;gap:0 10px;justify-self:end;width:170px}
-  .card{background:rgb(10 13 26/.86);padding:18px 20px;border-radius:4px}
-  #sum{justify-content:flex-start;padding-top:80px;display:grid;grid-template-columns:auto auto;align-content:start;gap:12px 28px}#sum .back{grid-column:1/-1;margin:0}#sum div{font-size:30px}#sum small{font-size:15px}
-}
+body{margin:0;color:#ece5d8;font:21px/1.6 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+a{color:inherit;text-underline-offset:4px}
+header{min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center;gap:clamp(50px,9vw,170px);padding:80px 6vw}
+h1{margin:0;font-weight:400;font-size:clamp(46px,5.6vw,92px);line-height:1.04}h1 span{display:block;margin-top:.62em;font-size:.4em;line-height:1.35;color:#cfc8ba}
+header p{margin:26px 0 0;font-size:18px;color:#a49d92}
+svg{display:block;height:min(76vh,760px);width:auto;overflow:visible;flex:none}
+path{fill:none;stroke:#f3dfba;stroke-width:7;stroke-linejoin:round;stroke-dasharray:1;animation:draw 3.2s .3s cubic-bezier(.5,0,.3,1) backwards}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+main{width:min(640px,100% - 44px);margin:0 auto;padding:4vh 0 16vh}main>*{margin:0 0 1.1em;text-wrap:pretty}main h2{font-weight:400;font-size:30px;line-height:1.2}figure{margin:2.4em 0}img{display:block;width:100%;height:auto}figcaption{margin-top:8px;font-size:16px;color:#a9a297}.back{font-size:18px}
+@media(max-width:900px),(max-aspect-ratio:1/1){header{flex-direction:column;align-items:flex-start;justify-content:center;gap:6vh;padding:84px 22px 40px}svg{height:50vh;height:50svh;align-self:center}h1{font-size:clamp(40px,11.5vw,72px)}h1 span{font-size:22px;margin-top:.5em}header p{margin-top:10px}body{font-size:19px}}
+@media(prefers-reduced-motion:reduce){path{animation:none}}
 </style>
 </head>
 <body>
-<section id="ride">
-  <div id="stage">
-    <canvas role="img" aria-label="The route of the ride: the loop round Cheesman Park, drawn 83 times, each lap a little above the one before, so that they build a tower"></canvas>
-    <div id="read" aria-hidden="true"><div class="lap">1</div><div class="of">of 83 laps</div><dl><dt>Time</dt><dd data-k="clock"></dd><dt>Miles</dt><dd data-k="mile"></dd><dt>Climbed</dt><dd data-k="up"></dd><dt>Heart rate</dt><dd data-k="hr"></dd><dt>This lap</dt><dd data-k="time"></dd></dl></div>
-  </div>
-  <div id="words">
-    <header id="title"><h1>Aee, why not&nbsp;?</h1><p>Cheesman Park<br>Denver, Colorado<br>April 2025</p><p class="hint">Scroll to ride. Drag to turn it.</p><p class="back"><a href="/journal/sky/">Pick another adventure</a></p></header>
-    <div id="sum"><div>83 laps<small>of a 1.2 mile loop</small></div><div>100.88 miles<small>without leaving the park</small></div><div>5,322 ft<small>climbed</small></div><div>6 h 3 min<small>riding, 7 h 41 min in all</small></div><p class="back"><a href="/journal/sky/">Pick another adventure</a></p></div>
-  </div>
-</section>
-<article id="after"></article>
-<script type="module" src="tower.js?v=1"></script>
+<header>
+  <div><h1>Same but different<span>83 laps around my fav Denver park</span></h1><p>April 2025</p></div>
+  <!-- the road round Cheesman Park, from the recording of the ride: the usual line of all the laps -->
+  <svg viewBox="-6 -6 437 1012" role="img" aria-label="The outline of the loop round Cheesman Park"><path pathLength="1" d="M350 431C357 429 365 426 372 424C379 421 386 419 392 415C398 412 404 408 409 402C413 397 416 390 419 383C421 377 422 369 423 362C424 354 424 347 425 339C425 332 425 324 425 317C425 309 425 301 425 294C425 286 425 279 424 271C424 264 423 256 422 249C421 241 420 234 419 226C417 219 416 212 414 204C412 197 410 190 408 182C406 175 404 168 402 161C399 154 397 146 394 140C391 133 387 126 384 119C380 113 376 106 372 100C368 94 363 88 358 82C353 77 348 71 342 66C337 61 331 56 325 51C319 47 313 42 307 38C300 35 294 31 287 28C280 24 273 21 266 18C259 15 252 13 245 11C238 9 231 7 223 5C216 4 208 3 201 2C193 1 186 1 178 0C171 -0 163 -0 156 0C148 0 141 1 133 1C126 2 118 3 111 5C104 7 96 9 90 12C83 15 76 18 70 22C63 26 57 31 52 35C46 40 41 46 36 52C31 57 27 63 23 70C19 76 15 83 12 89C9 96 7 103 5 110C3 118 1 125 1 132C-0 140 -0 147 0 155C0 162 1 170 2 177C3 185 5 192 6 200C8 207 10 214 13 221C15 228 18 235 21 242C24 249 28 256 31 262C35 269 39 276 42 282C46 289 50 295 54 302C57 308 61 315 65 321C69 328 72 335 76 341C80 347 84 354 88 360C92 366 97 373 101 379C105 385 110 391 112 397C115 404 116 410 116 417C115 423 111 428 107 434C103 439 97 444 93 450C88 456 83 461 79 468C75 474 72 481 69 488C66 494 63 501 60 508C57 515 55 523 52 530C49 537 46 544 44 551C41 558 38 565 35 572C33 579 30 586 28 593C25 600 23 607 21 615C18 622 16 629 14 636C13 644 11 651 10 658C8 666 7 673 6 681C5 688 4 696 3 703C2 711 2 718 2 726C2 733 2 741 2 748C2 756 2 764 3 771C3 779 4 786 4 794C5 801 6 809 7 816C9 823 10 831 12 838C14 845 16 853 18 860C21 867 24 874 28 880C31 887 35 893 39 900C43 906 48 912 52 918C57 924 62 930 67 935C72 940 78 946 84 950C89 955 95 960 102 964C108 968 114 972 121 975C128 979 135 982 142 984C149 987 156 989 163 991C170 993 178 995 185 996C193 998 200 999 208 999C215 1000 223 1000 230 1000C238 1000 245 1000 253 999C260 998 268 997 275 995C282 994 289 991 296 989C303 986 310 982 316 978C322 974 328 969 334 965C340 960 346 955 351 950C356 944 362 939 366 933C371 927 375 921 379 915C383 908 386 902 389 895C391 888 393 880 394 873C395 866 395 858 394 851C393 844 391 837 388 830C385 823 381 816 377 810C373 804 368 799 362 793C357 788 351 784 345 779C339 775 332 771 326 768C319 764 313 760 306 757C300 753 293 749 287 744C282 740 276 735 271 729C266 724 262 717 258 711C255 705 252 697 250 690C249 683 248 676 247 668C246 661 246 653 246 646C245 638 245 631 245 623C245 615 245 608 245 600C245 593 245 585 246 578C246 570 246 563 246 555C246 547 246 540 247 532C248 525 249 517 251 510C252 503 255 496 258 490C261 483 266 477 271 472C276 467 282 463 289 459C295 455 302 452 308 448C315 445 322 442 329 439C336 437 343 434 350 431Z"/></svg>
+</header>
+<main><p class="back"><a href="/journal/sky/">Pick another adventure</a></p></main>
+<script>
+/* The words and photos in story.txt, under the outline. */
+fetch('story.txt', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(text => {
+  const back = document.querySelector('.back'), el = (t, s) => { const e = document.createElement(t); if (s) e.textContent = s; return e; };
+  for (const part of text.replace(/\r/g, '').split('\n').filter(l => !l.trim().startsWith('//')).join('\n').split(/\n\s*\n/)) {
+    const s = part.trim(), p = /^\[photo ([^\s:\]]+)(?::\s*([^\]]*))?\]$/i.exec(s); if (!s) continue; let e;
+    if (p) { e = el('figure'); const i = el('img'); i.src = `/photos/journal/cheesman/${p[1]}-1600.jpg`; i.alt = p[2] || ''; i.loading = 'lazy'; i.onerror = () => e.remove(); e.append(i); if (p[2]) e.append(el('figcaption', p[2])); }
+    else e = s.startsWith('# ') ? el('h2', s.slice(2)) : el('p', s.replace(/\s*\n\s*/g, ' '));
+    back.before(e);
+  }
+});
+</script>
 </body>
 </html>
