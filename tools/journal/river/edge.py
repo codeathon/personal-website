@@ -77,5 +77,5 @@ def river2(name,deg,W,H,wid,tex,tint,gain,line,la,K=2,walls=(),bank=(),bed=0,sid
     k=np.zeros(sh,'u1'); q=p+nr*wob[:,None]; cv2.polylines(k,[np.int32(q[20:-20]*16)],False,255,int(line*K),cv2.LINE_AA,4); k=(k/255.*la)[...,None]; c=c*(1-k)+np.array([1,.96,.86])*k
     O=np.dstack([np.clip(c,0,1)*al[...,None],al]); O=cv2.resize(O,(W,H),interpolation=cv2.INTER_AREA); a=O[...,3:]; O[...,:3]=np.where(a>0,O[...,:3]/np.maximum(a,1e-4),0); cv2.imwrite(name,np.uint8(np.clip(O,0,1)[...,[2,1,0,3]]*255)); return p,nr,vw
 if __name__=='__main__':
-    bank=[(.14,.27,1),(.20,.30,-1),(.43,.53,-1),(.56,.65,1),(.63,.71,-1),(.74,.80,-1),(.70,.78,1)]
-    river2('edge.png',-18,620,700,56,cover(S,1240,1400),np.array([.66,1.0,1.06]),1.05,2.4,.8,walls=[(.775,.925,-1,32,.40),(.255,.395,1,27,.36)],bank=bank,heads=20,side=[(.45,.50,-1,2),(.63,.68,-1,1)],seed=21)
+    bank=[(.14,.27,1),(.20,.30,-1),(.43,.53,-1),(.56,.65,1),(.63,.71,-1),(.74,.80,-1),(.70,.78,1),(.285,.39,1)]
+    river2('edge.png',-18,620,700,56,cover(S,1240,1400),np.array([.66,1.0,1.06]),1.05,2.4,.8,walls=[(.775,.925,-1,32,.40)],bank=bank,heads=20,side=[(.45,.50,-1,2),(.63,.68,-1,1)],seed=21)
