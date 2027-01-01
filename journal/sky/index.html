@@ -25,7 +25,7 @@ body{position:relative}
 main{position:relative;min-height:100vh;padding:clamp(58px,7.5vh,90px) 3vw 25vh}
 h1{margin:0;text-align:center;font-weight:400;font-size:clamp(28px,3vw,42px);line-height:1.1}
 main>p{margin:4px 0 clamp(10px,2vh,24px);text-align:center;color:#c3bccb}
-#sky{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(8px,1.8vh,22px) clamp(16px,2.9vw,46px);max-width:1300px;margin:auto}
+#sky{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(26px,7.2vh,84px) clamp(16px,2.9vw,46px);max-width:1300px;margin:auto}
 #sky>*{display:block;width:clamp(140px,12vw,176px);text-align:center;text-decoration:none;outline:none;-webkit-tap-highlight-color:transparent}
 #sky svg{display:block;width:100%;height:clamp(100px,14.6vh,180px);overflow:visible}
 #sky path{fill:none;stroke:#ffdca6;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;opacity:.66;transition:opacity .4s,stroke-width .4s}
@@ -41,6 +41,7 @@ main>p{margin:4px 0 clamp(10px,2vh,24px);text-align:center;color:#c3bccb}
 #sky :is(a,.later):is(:hover,:focus-visible) path{opacity:1;stroke-width:1.7}
 #sky :is(a,.later):is(:hover,:focus-visible) .halo{opacity:1}
 #sky a:focus-visible b,#sky .later:focus-visible b{text-decoration:underline;text-underline-offset:4px}
+#sky .walk path,#sky a:is(:hover,:focus-visible) .walk path{stroke:#ffedc2;stroke-width:4;opacity:.8}#sky .walk .all{opacity:0;transition:opacity .9s}#sky .walk.whole .all{opacity:1}#sky .walk circle{visibility:hidden}#sky .walk.go circle{visibility:visible}
 #sky .draw path{animation:draw 1.5s ease-out both}
 @keyframes draw{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}
 #veil{position:fixed;inset:0;background:#0a1030;opacity:0;pointer-events:none;transition:opacity .6s}
@@ -70,8 +71,8 @@ html #mark{position:absolute}
       const s = el('svg', { viewBox: `-6 -6 ${r.w * 100 + 12} ${r.h * 100 + 12}`, 'aria-hidden': 'true' });
       for (const leg of r.line) s.append(el('path', { d: 'M' + leg.map(p => (p[0] * 100).toFixed(1) + ' ' + (p[1] * 100).toFixed(1)).join('L'), pathLength: 1 }));
       r.stars.forEach(([x, y], i) => { const big = i === 0 || i === r.stars.length - 1; s.append(el('circle', { class: 'halo', cx: x * 100, cy: y * 100, r: big ? 6 : 4 }), el('circle', { cx: x * 100, cy: y * 100, r: big ? 1.3 : .9 })); });
-      const c = document.createElement('span'); c.textContent = r.when; c.className = 'when'; const at = document.createElement('span'); at.textContent = r.place || r.where; at.className = 'place'; if (!r.url) box.setAttribute('aria-description', 'Not written yet'); let shape = s; if (r.pic) { shape = document.createElement('img'); shape.src = '/journal/' + r.pic; shape.alt = ''; } box.setAttribute('aria-label', [r.name, at.textContent, r.when].join(', ')); box.append(shape, at, c);      // pic: a picture of the land with the route on it, in place of the bare route
-      const go = () => { box.classList.remove('draw'); void box.offsetWidth; box.classList.add('draw'); }; if (r.laps) circle(box, s, c, r); else { box.addEventListener('pointerenter', go); box.addEventListener('focus', go); }
+      const c = document.createElement('span'); c.textContent = r.when; c.className = 'when'; const at = document.createElement('span'); at.textContent = r.place || r.where; at.className = 'place'; if (!r.url) box.setAttribute('aria-description', 'Not written yet'); let shape = s; if (r.pic) { shape = document.createElement('img'); shape.src = '/journal/' + r.pic; shape.alt = ''; } if (r.walk) shape = hike(box, r.walk); box.setAttribute('aria-label', [r.name, at.textContent, r.when].join(', ')); box.append(shape, at, c);      // pic: a picture of the land with the route on it, in place of the bare route
+      const go = () => { box.classList.remove('draw'); void box.offsetWidth; box.classList.add('draw'); }; if (r.laps) circle(box, s, c, r); else if (!r.walk) { box.addEventListener('pointerenter', go); box.addEventListener('focus', go); }
       if (r.url) box.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); veil.style.opacity = 1; setTimeout(() => location.href = box.href, 550); });
       document.getElementById('sky').append(box);
     }
@@ -84,6 +85,18 @@ html #mark{position:absolute}
     const ride = t => { if (!on) return; since ??= t; const s = (t - since) / 1000, n = Math.min(r.laps, s < 10 ? .3 * s + .06 * s * s : 9 + 1.5 * (s - 10)), p = road.getPointAtLength(L * ((from + n) % 1)); put(p.x, p.y); under.textContent = n < r.laps ? `lap ${Math.floor(n) + 1} of ${r.laps}` : `${r.laps} laps`; if (n < r.laps) requestAnimationFrame(ride); };
     const start = () => { if (on || still) return; on = 1; since = undefined; requestAnimationFrame(ride); }, stop = () => { if (box.matches(':hover') || box.matches(':focus-visible')) return; on = 0; put(...home); under.textContent = r.when; };
     box.addEventListener('pointerenter', start); box.addEventListener('focus', () => { if (box.matches(':focus-visible')) start(); }); box.addEventListener('pointerleave', stop); box.addEventListener('blur', stop);
+  }
+  // `walk`: a route on a picture. At rest only the part in `rest` shows, large; pointed at, the map draws back, the rest of the route comes up and the dot walks all of it
+  function hike(box, { pic, size: [w, h], path, rest: [x, y, rw, rh] }) {
+    const s = el('svg', { class: 'walk', 'aria-hidden': 'true' }), still = matchMedia('(prefers-reduced-motion:reduce)').matches, both = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+    const inset = (x, y, w, h, kx, ky, up) => [x + w * (1 - kx) / 2, y + h * (1 - ky) * up, w * kx, h * ky], near = inset(x, y, rw, rh, .82, .78, .66), far = inset(0, 0, w, h, .74, .78, .6);
+    const fade = el('linearGradient', { id: 'hf', gradientUnits: 'userSpaceOnUse', x1: rw * .80, x2: rw, y1: 0, y2: 0 }); fade.append(el('stop', { 'stop-color': '#fff' }), el('stop', { offset: 1, 'stop-color': '#000' })); const mask = el('mask', { id: 'hm', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: w, height: h }); mask.append(el('rect', { width: w, height: h, fill: 'url(#hf)' }));
+    const part = c => { const g = el('g', { class: c }); g.append(el('image', { href: '/journal/' + pic, width: w, height: h }), el('path', { d: path })); return g; }, some = part('some'), all = part('all'), halo = el('circle', { class: 'halo', r: 24 }), dot = el('circle', { r: 6.5 }); some.setAttribute('mask', 'url(#hm)'); s.append(fade, mask, some, all, halo, dot);
+    const road = all.querySelector('path'); let out = 0, on = false, was = 0, gone = 0, L; const view = () => s.setAttribute('viewBox', both(near, far, out * out * (3 - 2 * out)).map(v => v.toFixed(1)).join(' ')); view();
+    const put = f => { L ??= road.getTotalLength(); const p = road.getPointAtLength(L * f); for (const d of [halo, dot]) { d.setAttribute('cx', p.x); d.setAttribute('cy', p.y); } };
+    const step = t => { const dt = Math.min(50, t - was) / 1000; was = t; out = Math.min(1, Math.max(0, out + (on ? dt : -dt) / .9)); view(); if (on && out === 1) { gone += dt; s.classList.add('go'); put(Math.min(1, gone % 18 / 16)); } if (on || out) requestAnimationFrame(step); };
+    const start = () => { if (on) return; on = true; gone = 0; s.classList.add('whole'); if (still) { out = 1; view(); return; } if (!out) { was = performance.now(); requestAnimationFrame(step); } }, stop = () => { if (box.matches(':hover') || box.matches(':focus-visible')) return; on = false; s.classList.remove('whole', 'go'); if (still) { out = 0; view(); } };
+    box.addEventListener('pointerenter', start); box.addEventListener('focus', () => { if (box.matches(':focus-visible')) start(); }); box.addEventListener('pointerleave', stop); box.addEventListener('blur', stop); return s;
   }
   const veil = document.getElementById('veil'); addEventListener('pageshow', () => veil.style.opacity = 0);
   const c = document.getElementById('stars'), x = c.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let S = [], seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
