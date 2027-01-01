@@ -75,9 +75,11 @@ let H, tops, now = null, shown = -1;
 function lay() { H = $('#stage').clientHeight; const small = innerWidth <= 900 || innerWidth <= H; let y = 0; tops = [0]; stops.slice(1).forEach(({ box }, i) => { y += Math.max(H * 1.05, (i ? stops[i].box.offsetHeight : 0) / 2 + box.offsetHeight / 2 + H * .4); tops.push(y); box.style.top = y + H * (small ? .27 : .33) - box.offsetHeight / 2 + 'px'; }); walk.style.height = y + H * 1.6 + 'px'; now = null; }
 const load = m => { if (m && !m.src) { m.src = m.dataset.src; } };
 function show(i) { if (i === shown) return; shown = i; stops.forEach(({ media: m }, k) => { if (!m) return; m.classList.toggle('on', k === i); if (Math.abs(k - i) < 2) load(m); if (m.play) { if (k === i && !calm) m.play().catch(() => {}); else m.pause(); } }); }
-function frame() {
-  requestAnimationFrame(frame); const y = clamp(scrollY - walk.offsetTop, 0, tops.at(-1)), to = y; now = now === null || calm || Math.abs(to - now) < .5 ? to : now + (to - now) * .14; if (now === frame.was) return; frame.was = now;
-  let i = 1; while (i < tops.length - 1 && tops[i] < now) i++; const k = clamp((now - tops[i - 1]) / (tops[i] - tops[i - 1])), f = share(mix(stops[i - 1].min, stops[i].min, k)); show(k < .5 ? i - 1 : i);
+let lead = 0, off = null;      // while the page is at its top, the dot goes the whole way by itself, again and again; it comes back as soon as you scroll
+function wander(t) { if (calm || now > 2) { off = null; lead = lead < .002 ? 0 : lead * .88; return; } off ??= t + 900; const k = ((t - off) % 21000) / 17000; lead = t < off ? lead * .9 : k < 1 ? clamp(k) : k < 1.08 ? 1 : lead * .86; }
+function frame(t) {
+  requestAnimationFrame(frame); const y = clamp(scrollY - walk.offsetTop, 0, tops.at(-1)), to = y; now = now === null || calm || Math.abs(to - now) < .5 ? to : now + (to - now) * .14; wander(t || 0); const was = now + '/' + lead; if (was === frame.was) return; frame.was = was;
+  let i = 1; while (i < tops.length - 1 && tops[i] < now) i++; const k = clamp((now - tops[i - 1]) / (tops[i] - tops[i - 1])), f = Math.max(lead, share(mix(stops[i - 1].min, stops[i].min, k))); show(k < .5 ? i - 1 : i);
   line.style.strokeDashoffset = L * (1 - f); for (const l of lakes) l.classList.toggle('on', f >= +l.dataset.at - .004); const p = line.getPointAtLength(L * f); dot.setAttribute('cx', p.x); dot.setAttribute('cy', p.y);
 }
 lay(); new ResizeObserver(() => { if ($('#stage').clientHeight !== H || innerWidth !== lay.w) { const i = Math.max(0, shown), was = lay.w; lay.w = innerWidth; lay(); if (was && i) scrollTo(0, walk.offsetTop + tops[i]); } }).observe($('#stage')); document.fonts?.ready.then(lay); requestAnimationFrame(frame); window.READY = true;

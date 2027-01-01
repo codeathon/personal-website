@@ -33,7 +33,7 @@ main>p{margin:4px 0 clamp(10px,2vh,24px);text-align:center;color:#c3bccb}
 #sky .halo{fill:url(#g);opacity:.55;transition:opacity .4s}
 #sky img{display:block;width:100%;height:clamp(100px,14.6vh,180px);object-fit:contain;transform:scale(1.3);opacity:.92;transition:opacity .4s,transform .8s}#sky a:is(:hover,:focus-visible) img{opacity:1;transform:scale(1.38)}
 #sky b{display:block;margin-top:10px;font-weight:400;font-size:19px;line-height:1.28;text-wrap:balance}
-#sky span{display:block;margin-top:1px;font-size:15px;line-height:1.3;color:#c3bccb}#sky .place{margin-top:6px;color:#dcd4dc;text-wrap:balance}
+#sky span{display:block;margin-top:1px;font-size:15px;line-height:1.3;color:#c3bccb}#sky .place{margin-top:14px;font-size:clamp(15px,1.15vw,17px);color:#ece5e6;white-space:nowrap}#sky .when{font-variant-numeric:tabular-nums}
 #sky .later{opacity:.72;transition:opacity .4s}
 #sky .later path{stroke:#b9c3e6}
 #sky .later:is(:hover,:focus) .when{font-size:0;line-height:0}#sky .later:is(:hover,:focus) .when::after{content:"Not written yet";font-size:15px;line-height:1.3}
@@ -70,12 +70,21 @@ html #mark{position:absolute}
       const s = el('svg', { viewBox: `-6 -6 ${r.w * 100 + 12} ${r.h * 100 + 12}`, 'aria-hidden': 'true' });
       for (const leg of r.line) s.append(el('path', { d: 'M' + leg.map(p => (p[0] * 100).toFixed(1) + ' ' + (p[1] * 100).toFixed(1)).join('L'), pathLength: 1 }));
       r.stars.forEach(([x, y], i) => { const big = i === 0 || i === r.stars.length - 1; s.append(el('circle', { class: 'halo', cx: x * 100, cy: y * 100, r: big ? 6 : 4 }), el('circle', { cx: x * 100, cy: y * 100, r: big ? 1.3 : .9 })); });
-      const b = document.createElement('b'), c = document.createElement('span'); b.textContent = r.say || r.name; c.textContent = r.when; c.className = 'when'; const at = document.createElement('span'); at.textContent = r.place || r.where; at.className = 'place'; if (!r.url) box.setAttribute('aria-description', 'Not written yet'); let shape = s; if (r.pic) { shape = document.createElement('img'); shape.src = '/journal/' + r.pic; shape.alt = ''; } box.append(shape, b, at, c);      // pic: a picture of the land with the route on it, in place of the bare route
-      const go = () => { box.classList.remove('draw'); void box.offsetWidth; box.classList.add('draw'); }; box.addEventListener('pointerenter', go); box.addEventListener('focus', go);
+      const c = document.createElement('span'); c.textContent = r.when; c.className = 'when'; const at = document.createElement('span'); at.textContent = r.place || r.where; at.className = 'place'; if (!r.url) box.setAttribute('aria-description', 'Not written yet'); let shape = s; if (r.pic) { shape = document.createElement('img'); shape.src = '/journal/' + r.pic; shape.alt = ''; } box.setAttribute('aria-label', [r.name, at.textContent, r.when].join(', ')); box.append(shape, at, c);      // pic: a picture of the land with the route on it, in place of the bare route
+      const go = () => { box.classList.remove('draw'); void box.offsetWidth; box.classList.add('draw'); }; if (r.laps) circle(box, s, c, r); else { box.addEventListener('pointerenter', go); box.addEventListener('focus', go); }
       if (r.url) box.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); veil.style.opacity = 1; setTimeout(() => location.href = box.href, 550); });
       document.getElementById('sky').append(box);
     }
   });
+  // `laps`: pointed at, the dot rides them all, slowly at first, and the line under the shape counts them
+  function circle(box, s, under, r) {
+    const road = s.querySelector('path'), dots = s.querySelectorAll('circle'), home = [dots[0].getAttribute('cx'), dots[0].getAttribute('cy')], still = matchMedia('(prefers-reduced-motion:reduce)').matches; let on = 0, since;
+    const put = (x, y) => dots.forEach(d => { d.setAttribute('cx', x); d.setAttribute('cy', y); });
+    const L = road.getTotalLength(); let from = 0, best = 1e9; for (let i = 0; i < 400; i++) { const p = road.getPointAtLength(L * i / 400), v = Math.hypot(p.x - home[0], p.y - home[1]); if (v < best) { best = v; from = i / 400; } }
+    const ride = t => { if (!on) return; since ??= t; const s = (t - since) / 1000, n = Math.min(r.laps, s < 10 ? .3 * s + .06 * s * s : 9 + 1.5 * (s - 10)), p = road.getPointAtLength(L * ((from + n) % 1)); put(p.x, p.y); under.textContent = n < r.laps ? `lap ${Math.floor(n) + 1} of ${r.laps}` : `${r.laps} laps`; if (n < r.laps) requestAnimationFrame(ride); };
+    const start = () => { if (on || still) return; on = 1; since = undefined; requestAnimationFrame(ride); }, stop = () => { if (box.matches(':hover') || box.matches(':focus-visible')) return; on = 0; put(...home); under.textContent = r.when; };
+    box.addEventListener('pointerenter', start); box.addEventListener('focus', () => { if (box.matches(':focus-visible')) start(); }); box.addEventListener('pointerleave', stop); box.addEventListener('blur', stop);
+  }
   const veil = document.getElementById('veil'); addEventListener('pageshow', () => veil.style.opacity = 0);
   const c = document.getElementById('stars'), x = c.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let S = [], seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const size = () => { const d = Math.min(devicePixelRatio, 2); c.width = innerWidth * d; c.height = innerHeight * d; x.setTransform(d, 0, 0, d, 0, 0); seed = 7;

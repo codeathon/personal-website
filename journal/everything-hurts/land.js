@@ -70,10 +70,12 @@ const names = PLACES.map(([n, mile]) => { const e = document.createElement('div'
 
 let now = null, turn = 0, spin = 0, held = null, old = '';
 const want = () => clamp((scrollY - run.offsetTop) / H * 100, 0, total);
-function frame() {
+let lead = 0, off = null;      // while the page is at its top, the dot goes the whole way by itself, again and again; it comes back as soon as you scroll
+function wander(t) { if (calm || STILL || now > .3) { off = null; lead = lead < .002 ? 0 : lead * .88; return; } off ??= t + 900; const k = ((t - off) % 21000) / 17000; lead = t < off ? lead * .9 : k < 1 ? clamp(k) : k < 1.08 ? 1 : lead * .86; }
+function frame(ms) {
   requestAnimationFrame(frame); const to = want(); now = now === null || calm || Math.abs(to - now) < .01 ? to : now + (to - now) * .12; if (held === null) { turn += spin; spin = Math.abs(spin) < 1e-4 ? 0 : spin * .94; }
-  const state = [now.toFixed(3), turn.toFixed(4), W, H, D].join(); if (state === old) return; old = state;
-  const t = time(now), f = STILL ? N - 1 : when(t), open = STILL ? 0 : ease(now / (OPEN * 1.25)), close = STILL ? 0 : ease((now - total + CLOSE) / (CLOSE * .8)), cam = camera(open, close, f, turn), thick = small ? .85 : 1;
+  wander(ms || 0); const state = [now.toFixed(3), lead, turn.toFixed(4), W, H, D].join(); if (state === old) return; old = state;
+  const t = time(now), f = STILL ? N - 1 : Math.max(lead && when(mix(T0, T1, lead)), when(t)), open = STILL ? 0 : ease(now / (OPEN * 1.25)), close = STILL ? 0 : ease((now - total + CLOSE) / (CLOSE * .8)), cam = camera(open, close, f, turn), thick = small ? .85 : 1;
   gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST);
   if (!STILL) { gl.useProgram(dot.p); bind(stars, dot, [['a', 0]], 12); gl.uniformMatrix4fv(dot.view, false, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); gl.uniform1f(dot.big, 2.4 * D); gl.uniform1f(dot.star, .34); gl.drawArrays(gl.POINTS, 0, 220); }
   gl.enable(gl.DEPTH_TEST); gl.colorMask(!STILL, !STILL, !STILL, !STILL); gl.useProgram(plain.p); bind(ground.buf, plain, [['a', 0]], 12); gl.uniformMatrix4fv(plain.view, false, cam.m); gl.polygonOffset(1.5, 4); gl.drawArrays(gl.TRIANGLES, 0, ground.n); gl.polygonOffset(0, 0); gl.colorMask(true, true, true, true); gl.depthMask(false);
