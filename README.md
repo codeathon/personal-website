@@ -115,7 +115,7 @@ Not open yet: `journal/index.html` says “Coming soon”, and nothing links to 
 
 `journal/did-not-suck/` has its own page too: photos and short films up the river, with the river itself beside them. Its `story.txt` gives each time of day its photo or film, and the words beside it.
 
-`did-not-suck/sky.webp`, the canyon in the night sky, is made in a copy of `tools/journal/river/`: `gcc -O3 -march=native -ffast-math -fopenmp r.c -o r -lm`, then `prep.py`, `geo.py` and `sky.py` (`z.jpg` is the elevation from the US Geological Survey; `mock.py` draws the canyon from the water too).
+`did-not-suck/sky.webp`, the river in the night sky, is made in a copy of `tools/journal/river/`: `gcc -O3 -march=native -ffast-math -fopenmp r.c -o r -lm`, then `prep.py`, `geo.py` and `sky.py` (`z.jpg` is the elevation from the US Geological Survey; `water.png`, a crop of one of the photos, is not in git; `mock.py` draws the canyon from the water too).
 
 In `rides.json`, `say` is the one line under a shape in the sky, and `pic` a picture to show in place of the bare route.
 
