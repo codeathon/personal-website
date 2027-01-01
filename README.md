@@ -115,9 +115,9 @@ Not open yet: `journal/index.html` says “Coming soon”, and nothing links to 
 
 `journal/did-not-suck/` has its own page too: photos and short films up the river, with the river itself beside them. Its `story.txt` gives each time of day its photo or film, and the words beside it.
 
-`journal/thousand-island-lake/` works the same way, with a small map whose lakes fill as the walk reaches them. Its photos and film are in `/photos/journal/thousand-island-lake/`. The map and `sky.webp` come from `tools/journal/lakes/` (`page.py`, `build.py` and `sky.py`; `nhd1.jpg` and `nhd2.jpg` are the lake shapes from the US Geological Survey; `water.png`, a crop of one of the photos, and the Strava recording are not in git).
+`journal/thousand-island-lake/` works the same way, with a small map whose lakes fill as the walk reaches them. Its photos and film are in `/photos/journal/thousand-island-lake/`. The map and `sky.webp` come from `tools/journal/lakes/` (`page.py` and `build.py` for the page, `signs.py` for the sky, with PCT and JMT lettered along the trail; `nhd1.jpg` and `nhd2.jpg` are the lake shapes from the US Geological Survey; `water.png`, a crop of one of the photos, `w/0298.png`, his photo of the trail sign, and the Strava recording are not in git).
 
-`did-not-suck/sky.webp`, the river in the night sky, is made in a copy of `tools/journal/river/`: `gcc -O3 -march=native -ffast-math -fopenmp r.c -o r -lm`, then `prep.py`, `geo.py` and `sky.py` (`z.jpg` is the elevation from the US Geological Survey; `water.png`, a crop of one of the photos, is not in git; `mock.py` draws the canyon from the water too).
+`did-not-suck/sky.webp`, the river in the night sky, is made in a copy of `tools/journal/river/`: `gcc -O3 -march=native -ffast-math -fopenmp r.c -o r -lm`, then `prep.py`, `geo.py` and `edge.py` (which adds the cliffs, the banks and the boulders to the river of `sky.py`; `8378-1600.jpg` is his photo of the rock; `z.jpg` is the elevation from the US Geological Survey; `water.png`, a crop of one of the photos, is not in git; `mock.py` draws the canyon from the water too).
 
 In `rides.json`, `say` is the one line under a shape in the sky, and `pic` a picture to show in place of the bare route.
 

@@ -44,7 +44,7 @@ main>p{margin:4px 0 clamp(10px,2vh,24px);text-align:center;color:#c3bccb}
 #sky .draw path{animation:draw 1.5s ease-out both}
 @keyframes draw{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}
 #veil{position:fixed;inset:0;background:#0a1030;opacity:0;pointer-events:none;transition:opacity .6s}
-@media(max-width:700px){main{padding-bottom:46vh}#sky{gap:26px 5vw}#sky>*{width:42vw}#sky svg{height:136px}#sky b{font-size:18px}}
+@media(max-width:700px){main{padding-bottom:46vh}#sky{gap:26px 5vw}#sky>*{width:42vw}#sky svg,#sky img{height:136px}#sky img,#sky a:is(:hover,:focus-visible) img{transform:scale(1.08)}#sky b{font-size:18px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 html #mark{position:absolute}
 </style>

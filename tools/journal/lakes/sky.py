@@ -11,6 +11,6 @@ def make(name,box,P,gain,line,la,near=230,fadeout=None):
     c=t*np.array([.9,1.,1.06])*gain*(1-sh)+np.array([.20,.47,.55])*sh*.9; c=np.clip(c,0,1)
     A=np.dstack([c,al*.97]); k=np.zeros((H*2,W*2),'u1'); cv2.polylines(k,[np.int32(q*2*16)],False,255,line,cv2.LINE_AA,4); k=cv2.resize(k,(W,H),interpolation=cv2.INTER_AREA)/255.*la
     if fadeout is not None: k*=np.clip((fadeout-gx)/900.,0,1)
-    a=A[...,3]; o=k+a*(1-k); rgb=(np.array([1,.93,.76])*k[...,None]+A[...,:3]*(a*(1-k))[...,None])/np.maximum(o,1e-4)[...,None]; im=Image.fromarray(np.uint8(np.clip(np.dstack([rgb,o]),0,1)*255)); bb=im.getchannel('A').point(lambda v:255*(v>10)).getbbox(); im=im.crop(bb); im.thumbnail((820,620),Image.LANCZOS); im.save(name); print(im.size)
+    a=A[...,3]; o=k+a*(1-k); rgb=(np.array([1,.93,.76])*k[...,None]+A[...,:3]*(a*(1-k))[...,None])/np.maximum(o,1e-4)[...,None]; im=Image.fromarray(np.uint8(np.clip(np.dstack([rgb,o]),0,1)*255)); bb=im.getchannel('A').point(lambda v:255*(v>10)).getbbox(); im=im.crop(bb); o=im.width; im.thumbnail((820,620),Image.LANCZOS); im.save(name); print(im.size); return (q-[bb[0],bb[1]])*im.width/o
 if __name__=='__main__':
     X=xy(37.717,-119.20)[0]; make('sky.png',(X,ry.min()-300,1150,xy(37.69,0)[1]+150),4,1.02,8,.72,fadeout=1100); a=Image.open('sky.png'); b=Image.new('RGBA',(a.width,a.height+110)); b.paste(a,(0,35)); b.save('sky.webp',quality=90,method=6)
