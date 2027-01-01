@@ -119,7 +119,7 @@ Not open yet: `journal/index.html` says “Coming soon”, and nothing links to 
 
 `did-not-suck/sky.webp`, the river in the night sky, is made in a copy of `tools/journal/river/`: `gcc -O3 -march=native -ffast-math -fopenmp r.c -o r -lm`, then `prep.py`, `geo.py` and `edge.py` (which adds the cliff, the banks and the boulders to the river of `sky.py`; `8378-1600.jpg` is his photo of the rock; `z.jpg` is the elevation from the US Geological Survey; `water.png`, a crop of one of the photos, is not in git; `mock.py` draws the canyon from the water too).
 
-In `rides.json`, `say` is the one line under a shape in the sky, and `pic` a picture to show in place of the bare route.
+In `rides.json`, `say` is the one line under a shape in the sky, `place` where it was, shown above the date, and `pic` a picture to show in place of the bare route.
 
 Every other adventure has a folder with the same three files, and `journal/ride.js` turns them into its page:
 
