@@ -1,0 +1,45 @@
+// It's magical up there. I can't describe it. (Thousand Island Lake)
+// The words here are the ones you wrote on Strava that day. Change them, or write more. Lines that start with // don't show on the page.
+//
+// A time of day on a line of its own, such as [11:16 am], starts a new place on the walk. Its photo or film fills the side of the page, and the words under it stand beside it.
+// Each time has one photo or film:  [photo 0280]  or, for a film without sound,  [clip 0283].  After a colon goes what is in it, for people who can't see it.
+// Leave an empty line between paragraphs. A line that starts with "# " is a heading.
+// Words before the first time go under the title. Words after [end] go at the very end.
+
+[photo 0281: A deep blue lake between two rocky slopes]
+
+I wanted a long day. A local sports store employee was extremely kind to give me all the details for this hike, and he gave a banger of a route!
+
+[9:55 am]
+
+[photo 0170: A still pool, clear to the stones on the bottom, with trees reflected in it]
+
+The altitude got to me for the first 45 mins, it was also all uphill. But then the body got used to it and I never felt it again.
+
+[11:07 am]
+
+[photo 0273: A dark blue lake under snowy peaks, seen from the rocks above it]
+
+# Garnet Lake
+
+[11:16 am]
+
+[photo 0280: Blue water turning green toward the shore]
+
+[11:18 am]
+
+[photo 0282: Clear shallow water with stones under it]
+
+[11:22 am]
+
+[clip 0283: Crossing a log bridge where the lake runs out over the rocks]
+
+[1:10 pm]
+
+[photo 0303: Pale green water with a strip of rock in it, between trees]
+
+# Shadow Lake
+
+[1:12 pm]
+
+[photo 0304: The lake with two peaks behind it and a fallen trunk in the clear water]
