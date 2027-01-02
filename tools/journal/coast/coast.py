@@ -1,6 +1,6 @@
 """The California coast in the sky: his ride (ride.json) on the real land. Heights from the US Geological Survey (3DEP, dem.png: black 0, white 1800 m), colours from its aerial
 pictures (land.png), both for longitude -123.3..-117.6 and latitude 33.5..38.2; the shore from Natural Earth (npm pack world-atlas). The land ends along the crest of the coast ranges,
-found in the heights. Writes sky.webp and route.json: the road for the dot, the towns he slept in, and `waves`, pictures of the surf that rolls in when it is pointed at."""
+found in the heights. Writes sky.webp and route.json: the road, the towns he slept in (how far along, name), and `waves`, pictures of the surf that rolls in when it is pointed at."""
 import json,numpy as np,cv2,numba as nb,cairocffi as cairo
 from scipy.ndimage import distance_transform_edt as edt, gaussian_filter as G, gaussian_filter1d as gf, map_coordinates as mc
 ss=lambda a,b,v:(lambda u:u*u*(3-2*u))(np.clip((v-a)/(b-a),0,1)); KX=111.32*np.cos(np.radians(35.9)); KY=111.; O=(-123.3,38.2)      # km east and south of the corner
@@ -88,9 +88,7 @@ def tilt(h,k,C,W2,H2,sc,ox,oy,ST,sp,ex):
     return out
 Z=2; A=tilt(np.float32(np.where(sea,0,HS)),np.float32(k),np.float32(C),(W+EX)*Z,(H+EY)*Z,SC/Z,(OX+EX)*SC,OY*SC,ST,sp,ex); hr=mc(HS,[R[:,1]/ST,R[:,0]/ST],order=1); P=np.c_[gf(R[:,0]/SC+OX,1.2),gf((R[:,1]*sp-hr*ex)/SC+OY,1.6)]
 E_=255*np.dstack([A[...,2::-1],A[...,3:]]).clip(0,1); E_[...,:3]=np.minimum(E_[...,:3],E_[...,3:]); S=cairo.ImageSurface.create_for_data(bytearray(np.ascontiguousarray(E_.astype('u1')).tobytes()),cairo.FORMAT_ARGB32,(W+EX)*Z,(H+EY)*Z,(W+EX)*Z*4); c=cairo.Context(S); c.scale(Z,Z); c.translate(EX,0); c.set_line_cap(1); c.set_line_join(1)
-for w,col in((11,(.02,.03,.05,.30)),(8.4,(.02,.03,.05,.67)),(5.6,(1,.88,.62,1))): c.move_to(*P[0]); [c.line_to(*p) for p in P[1:]]; c.set_source_rgba(*col); c.set_line_width(w); c.stroke()
-for i,j in enumerate(stops):      # where he slept, and both ends
-    p=P[j]; big=i in(0,len(stops)-1); r=45 if big else 31; g=cairo.RadialGradient(*p,0,*p,r); g.add_color_stop_rgba(0,1,.886,.69,.9); g.add_color_stop_rgba(1,1,.886,.69,0); c.set_source(g); c.arc(*p,r,0,7); c.fill(); c.arc(*p,9.5 if big else 6.8,0,7); c.set_source_rgba(1,.97,.9,1); c.fill()
+# the road, the nights and the names are drawn by the page, on top, so that they stay bright when the picture goes dark
 S.write_to_png('sky.png'); from PIL import Image; Image.open('sky.png').resize((W+EX,H+EY),Image.LANCZOS).save('sky.webp',quality=88,method=6)
 # the waves that roll in when it is pointed at: the same broken surf, painted farther out and then nearer, shown one after the other
 fine,mid,big=noise(H0,W0,7,7,31,3),noise(H0,W0,34,34,32,3),noise(H0,W0,110,110,33,2); waves=[]
@@ -98,7 +96,7 @@ for n_,(o,wd,a_) in enumerate(((34,1.5,.62),(25,1.6,.78),(16.5,1.7,.9),(9,1.9,1.
     u_=np.maximum(D,0)/1.35-o-2.0*mid-1.2*big; brk=ss(-.55,.25,noise(H0,W0,90,90,61,2)+.35*mid); f=brk*np.maximum(ss(wd+.6,wd-.6,np.abs(u_)+.6*fine),.45*ss(.1,.9,fine)*ss(-6,-.5,u_)*(u_<0)); f=f*a_*sea*np.clip(sw*1.3,0,1)
     w_=tilt(np.zeros((H0,W0),np.float32),np.float32(f),np.float32(np.full((H0,W0,3),.97)),W+EX,H+EY,SC,(OX+EX)*SC,OY*SC,ST,sp,ex)[...,3].clip(0,1); g_=np.dstack([np.full(w_.shape+(3,),248,'u1'),np.uint8(w_*255)]); Image.fromarray(g_).resize((int((W+EX)*.7),int((H+EY)*.7)),Image.LANCZOS).save(f'surf{n_+1}.webp',quality=70,method=6); waves.append(f'bikecation/surf{n_+1}.webp')
 Q=cv2.approxPolyDP(np.float32(P).reshape(-1,1,2),1.,False)[:,0]; v=np.r_[0,np.cumsum(np.hypot(*np.diff(Q,axis=0).T))]; at=lambda p:round(float(v[np.hypot(*(Q-p).T).argmin()]/v[-1]),4)
-TOWNS=(('San Francisco',52,30,'start','stay'),('Santa Cruz',-56,56,'end'),('Monterey',-62,34,'end'),('Big Sur',-62,40,'end'),('Morro Bay',-70,44,'end'),('Lompoc',-84,44,'end'),('Santa Barbara',-10,-158,'start'),('Los Angeles',-10,-135,'start','stay'))
-names=[[at(P[j]),round(float(P[j,0]+t_[1])),round(float(P[j,1]+t_[2])),t_[0],*t_[3:]] for j,t_ in zip(stops,TOWNS)]
-json.dump(dict(size=[W,H],image=[-EX,0,W+EX,H+EY],path='M'+'L'.join(f'{x:.1f} {y:.1f}' for x,y in Q),time=16,type=80,names=names,waves=waves),open('route.json','w')); print(len(Q),waves,names)
+TOWNS=('San Francisco','Santa Cruz','Monterey','Big Sur','Morro Bay','Lompoc','Santa Barbara','Los Angeles')      # where he slept, and both ends
+names=[[at(P[j]),t_] for j,t_ in zip(stops,TOWNS)]
+json.dump(dict(size=[W,H],image=[-EX,0,W+EX,H+EY],path='M'+'L'.join(f'{x:.1f} {y:.1f}' for x,y in Q),time=16,towns=names,waves=waves),open('route.json','w')); print(len(Q),waves,names)
 q=np.array(Image.open('sky.webp').convert('RGBA')).astype(float)/255; b=q[...,:3]*q[...,3:]+np.array([.015,.03,.10])*(1-q[...,3:]); cv2.imwrite('/tmp/d.png',np.uint8(b*255)[...,::-1])
