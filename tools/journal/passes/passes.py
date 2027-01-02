@@ -40,12 +40,7 @@ def draw(name,light=None):
     fade=ss(2,70,x)[None]*ss(W-2,W-110,x)[None]; b=np.dstack([np.clip(C,0,1)[...,::-1]*fade[...,None],A*fade])*255; out=np.ascontiguousarray(b.clip(0,255).astype('u1')); S=cairo.ImageSurface.create_for_data(bytearray(out.tobytes()),cairo.FORMAT_ARGB32,W,H,W*4); c=cairo.Context(S); c.set_line_cap(1)
     y,k=skyline(); nr=gf(k/4.,25)
     G_=cairo.LinearGradient(0,0,W,0); [G_.add_color_stop_rgba(u/20,1,.90,.66,(.40+.36*nr[min(W-1,u*50)])*float(ss(20,110,u*50)*ss(W-4,W-130,u*50))) for u in range(21)]; c.set_source(G_); c.set_line_join(1); c.set_line_width(2.6); c.move_to(20,y[20]); [c.line_to(x[j],y[j]) for j in range(22,W-2,2)]; c.stroke()
-    c=cairo.Context(S); c.select_font_face('Liberation Serif',0,0)
-    for i,(txt,fs,end,o) in enumerate((('Vail',36,34,.95),('Loveland',31,20,.95),('Juniper',38,40,.95),('Juniper',38,40,.95),('Loveland',42,60,.97))):      # each name climbs its own slope, just under the ridge
-        y_,_,_=ridge(i,0); tx=L[i][3][0]; c.set_font_size(fs); w=[c.text_extents(t)[4]+1.5 for t in txt]; X=np.arange(tx-320,tx-end+1); Y=gf(np.interp(X,x,y_),9); u=np.r_[0,np.cumsum(np.hypot(np.diff(X),np.diff(Y)))]; a0=u[-1]-sum(w); at=lambda v:np.array([np.interp(v,u,X),np.interp(v,u,Y)]); q0,q1=at(a0),at(u[-1]); an=np.arctan2(*(q1-q0)[::-1]); n=np.array([-np.sin(an),np.cos(an)]); c.save(); c.translate(*(q0+n*(fs*.92+(7 if i==1 else 5)))); c.rotate(an); m=0
-        for t,k_ in zip(txt,w): c.move_to(m,0); c.text_path(t); m+=k_
-        c.set_line_join(1); c.set_line_width(7); c.set_source_rgba(.02,.03,.06,.6); c.stroke_preserve(); c.set_source_rgba(1,.94,.80,o); c.fill(); c.restore()
     q=(x>=46)&(x<952); P=np.c_[x[q],y[q]-3]; S.write_to_png(name); return P
 if __name__=='__main__':
     from PIL import Image; import cv2
-    P=draw('sky.png'); Image.open('sky.png').save('sky.webp',quality=90,method=6); Q=cv2.approxPolyDP(np.float32(P).reshape(-1,1,2),.5,False)[:,0]; json.dump(dict(size=[W,H],path='M'+'L'.join(f'{a:.1f} {b:.1f}' for a,b in Q),at=0,time=16,grow=.62),open('route.json','w')); print(len(Q))
+    P=draw('sky.png'); Image.open('sky.png').save('sky.webp',quality=90,method=6); Q=cv2.approxPolyDP(np.float32(P).reshape(-1,1,2),.5,False)[:,0]; u=np.r_[0,np.cumsum(np.hypot(*np.diff(Q,axis=0).T))]; tops=[int(np.argmin(np.where(abs(Q[:,0]-l[3][0])<25,Q[:,1],1e9))) for l in L]; names=[[round(float(u[t]/u[-1]),4),round(float(Q[t,0])),round(float(Q[t,1])),l[0]] for t,l in zip(tops,L)]; json.dump(dict(size=[W,H],path='M'+'L'.join(f'{a:.1f} {b:.1f}' for a,b in Q),at=0,time=16,grow=.62,names=names),open('route.json','w')); print(len(Q))
