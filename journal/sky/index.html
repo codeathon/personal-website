@@ -53,7 +53,7 @@ html #mark{position:absolute}
   #sky .pic text.top.stay { opacity: .8; }
   #sky .pic .sea image { opacity: 0; }
   #sky a:is(:hover, :focus-visible) .pic .sea image { animation: surf 4.2s ease-in-out infinite; }
-  @keyframes surf { 0%, 46%, 100% { opacity: 0; } 20% { opacity: 1; } }
+  @keyframes surf { 0%, 46%, 100% { opacity: 0; } 20% { opacity: .6; } }
   @media (prefers-reduced-motion: reduce) { #sky a:is(:hover, :focus-visible) .pic .sea image { animation: none; } }
   #sky .trip text { font: 10px "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif; fill: #f3e9d2; opacity: 0; transition: opacity .55s; pointer-events: none; paint-order: stroke; stroke: rgba(3,6,20,.7); stroke-width: .16em; stroke-linejoin: round; }
   #sky .trip text.stay { opacity: .8; } #sky .trip text.on { opacity: 1; }

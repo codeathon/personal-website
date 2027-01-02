@@ -19,7 +19,7 @@ n,lab,st,_=cv2.connectedComponentsWithStats(np.uint8(~sea)); main=lab==1+st[1:,4
 fit=lambda f,m=cv2.INTER_CUBIC:cv2.resize(f,(W0,H0),interpolation=m)
 dm=cv2.imread('dem.png',0).astype('f4'); dm=np.where(np.abs(dm-187)<1.5,0,dm) if 0 else dm; HT=fit(dm)/255*1.8; HT[sea|bay]=0; HT=G(np.clip(HT,0,1.8),.8)
 im=cv2.imread('land.png')[...,:3]; bad=np.uint8((im.min(2)>235)|(im.max(2)<14)); sm=cv2.resize(np.uint8(sea),(im.shape[1],im.shape[0]),interpolation=cv2.INTER_AREA)>0; bad=cv2.dilate(np.uint8(bad|cv2.dilate(np.uint8(sm),np.ones((7,7)))),np.ones((3,3))); im=cv2.inpaint(im,bad,6,cv2.INPAINT_TELEA); LC=fit(im)[...,::-1].astype('f4')/255
-WIDE=1.1
+WIDE=1.1; FOAM=.75
 PK=P*ST; sea,bay,D,I,near=S_=sea_,bay_,D_,I_,near_
 big=lambda f:np.pad(f,((P,P),(P,P))+((0,0),)*(f.ndim-2),mode='edge'); HT=np.pad(HT,P); LC=big(LC); HT[sea|bay]=0; R=R+PK; O=(O[0]-PK/KX,O[1]+PK/KY); H0,W0=HT.shape
 SOFT=6.5; HS=G(HT,SOFT)*ss(0,1.6,near)      # the land glossed over: rounded ranges, no ridges or gullies
@@ -46,6 +46,7 @@ def water(scale):       # its colours from the same picture: turquoise over the 
         u_=dd-o-1.7*mid-.9*big; brk=ss(cut-.25,cut+.35,noise(H0,W0,90,90,int(40+o),2)+.35*mid); c=c+np.array([.05,.20,.19])*(np.exp(-((u_-1.9)/1.6)**2)*.9*brk)[...,None]; f=np.maximum(f,a*brk*ss(w+.55,w-.55,np.abs(u_)+.55*fine*ss(-2,2,-u_+1)+.25*fine)); f=np.maximum(f,a*.42*brk*ss(.15,.9,fine)*ss(-4.5,-.5,u_)*(u_<0))
     cap=ss(2.75,3.3,noise(H0,W0,9,5,77,2)+.25*t)*ss(16,40,dd); f=np.maximum(f,.7*cap)      # a few white horses far out
     isl_=edt(sea)*ST; f=np.maximum(f,.85*ss(2.2,.6,isl_+.5*fine)*(D>8)*sea)
+    f=f*(FOAM*(.55+.45*ss(3,11,dd)))      # quiet enough to leave the road the brightest thing, quietest right beside it
     return np.clip(c,0,1)*(1-f[...,None])+np.array([.95,.98,.98])*f[...,None]
 from skimage.graph import route_through_array
 # the land ends where the mountains do: along the highest line of the coast ranges, found in the height map
@@ -87,7 +88,7 @@ def tilt(h,k,C,W2,H2,sc,ox,oy,ST,sp,ex):
     return out
 Z=2; A=tilt(np.float32(np.where(sea,0,HS)),np.float32(k),np.float32(C),(W+EX)*Z,(H+EY)*Z,SC/Z,(OX+EX)*SC,OY*SC,ST,sp,ex); hr=mc(HS,[R[:,1]/ST,R[:,0]/ST],order=1); P=np.c_[gf(R[:,0]/SC+OX,1.2),gf((R[:,1]*sp-hr*ex)/SC+OY,1.6)]
 E_=255*np.dstack([A[...,2::-1],A[...,3:]]).clip(0,1); E_[...,:3]=np.minimum(E_[...,:3],E_[...,3:]); S=cairo.ImageSurface.create_for_data(bytearray(np.ascontiguousarray(E_.astype('u1')).tobytes()),cairo.FORMAT_ARGB32,(W+EX)*Z,(H+EY)*Z,(W+EX)*Z*4); c=cairo.Context(S); c.scale(Z,Z); c.translate(EX,0); c.set_line_cap(1); c.set_line_join(1)
-for w,col in((13,(.02,.03,.05,.30)),(9,(.02,.03,.05,.35)),(5.2,(1,.88,.62,1))): c.move_to(*P[0]); [c.line_to(*p) for p in P[1:]]; c.set_source_rgba(*col); c.set_line_width(w); c.stroke()
+for w,col in((11,(.02,.03,.05,.30)),(8.4,(.02,.03,.05,.67)),(5.6,(1,.88,.62,1))): c.move_to(*P[0]); [c.line_to(*p) for p in P[1:]]; c.set_source_rgba(*col); c.set_line_width(w); c.stroke()
 for i,j in enumerate(stops):      # where he slept, and both ends
     p=P[j]; big=i in(0,len(stops)-1); r=45 if big else 31; g=cairo.RadialGradient(*p,0,*p,r); g.add_color_stop_rgba(0,1,.886,.69,.9); g.add_color_stop_rgba(1,1,.886,.69,0); c.set_source(g); c.arc(*p,r,0,7); c.fill(); c.arc(*p,9.5 if big else 6.8,0,7); c.set_source_rgba(1,.97,.9,1); c.fill()
 S.write_to_png('sky.png'); from PIL import Image; Image.open('sky.png').resize((W+EX,H+EY),Image.LANCZOS).save('sky.webp',quality=88,method=6)
