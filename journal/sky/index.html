@@ -51,10 +51,11 @@ html #mark{position:absolute}
   #sky a:is(:hover, :focus-visible) .pic .sea image { animation: surf 4.2s ease-in-out infinite; }
   #sky .lights > image, #sky .lights .sea { filter: brightness(.8) saturate(.85); transition: filter .7s; } #sky a:is(:hover, :focus-visible) .lights > image, #sky a:is(:hover, :focus-visible) .lights .sea { filter: brightness(.42) saturate(.75); }
   #sky .lights circle { fill: #fff; } #sky .lights .halo { fill: url(#g); }
-  /* the date with him beside it, on his bike or on foot */
-  #sky .line { display: flex; align-items: center; justify-content: center; gap: 7px; height: 30px; margin-top: 2px; } #sky .line .when { margin: 0; } #sky .line svg { flex: none; width: auto; height: 30px; overflow: visible; }
+  /* the date; pointed at, he is beside it, on his bike or on foot */
+  #sky .line { position: relative; display: flex; align-items: center; width: fit-content; height: 26px; margin: 1px auto 0; } #sky .line .when { margin: 0; }
+  #sky .line svg { position: absolute; right: 100%; top: -2px; width: auto; height: 30px; margin-right: 7px; overflow: visible; opacity: 0; transition: opacity .3s; } #sky a:is(:hover, :focus-visible) .line svg { opacity: 1; }
   #sky .when { transition: opacity .18s; } #sky .when i { font-style: normal; white-space: pre; } #sky .when.told { color: #ffdf9c; white-space: nowrap; }
-  #sky > * { position: relative; } #sky .spot { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin: 0; white-space: nowrap; color: #e6dfe4; transition: opacity .18s; }
+  #sky > * { position: relative; } #sky .spot { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin: 5px 0 0; white-space: nowrap; color: #e6dfe4; transition: opacity .18s; }
   @keyframes surf { 0%, 46%, 100% { opacity: 0; } 20% { opacity: .4; } }
   @media (prefers-reduced-motion: reduce) { #sky a:is(:hover, :focus-visible) .pic .sea image { animation: none; } }
   #sky .trip .lamp { fill: url(#g); opacity: 0; transition: opacity .55s; } #sky .trip .lamp.on { opacity: 1; }
