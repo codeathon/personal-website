@@ -44,16 +44,18 @@ more=np.clip((HT-3050)/250,0,1)*np.clip((ne/(gr+1e-3)+.1)/.5,0,1)*np.clip((40-sl
 tr=np.clip((.37-lum)/.10,0,1)*np.clip((g-b)/.03,0,1)*(HT<3250); mead=np.clip((g-r-.01)/.04,0,1)*(1-tr); DARK=np.clip((HT-3080)/300,0,1)*np.clip((slope-24)/16,0,1)
 def tones(n,box,lo=12,hi=88,green=0): a=cv2.imread(f'w/{n}.png'); f=a.shape[1]/620; p=a[int(box[1]*f):int(box[3]*f),int(box[0]*f):int(box[2]*f)].reshape(-1,3)[...,::-1]/255.; p=p[p[:,1]>p[:,2]+.06] if green else p; l=p.mean(1); q=np.percentile(l,[lo,hi]); return np.array([p[l<=q[0]].mean(0),p[l>=q[1]].mean(0)])
 C=dict(peak=tones('0268',(215,385,300,440)),granite=tones('0268',(20,540,250,610),15,80),snow=tones('0268',(338,408,380,432),20,60),tree=tones('0279',(130,10,400,80),20,80,1),grass=tones('0279',(20,180,150,240),15,65),lake=tones('0281',(250,180,590,285),25,70))
-def render(az,pitch,ex,PX,sun=(-.62,.38,.68),fade=900):      # looking toward az, from this far above; sun = (to the right, toward you, up)
+def render(az,pitch,ex,PX,sun=(-.62,.38,.68),fade=900,style=None):      # looking toward az, from this far above; sun = (to the right, toward you, up)
     A_=np.radians(az); fw=np.array([np.sin(A_),-np.cos(A_)]); rt=np.array([np.cos(A_),np.sin(A_)])
     n=np.dstack([-gx*ex,-gy*ex,np.ones(SH)]); n/=np.linalg.norm(n,axis=2,keepdims=True); L3=np.array([*(rt*sun[0]-fw*sun[1]),sun[2]]); L3/=np.linalg.norm(L3); lam=np.clip(n@L3,0,1); occ=np.clip(.5+(HT-G(HT,45))/420,0,1); l=np.clip(.10+1.05*lam**1.25,0,1)*(.62+.38*occ); det=np.clip(.5+(lum-G(lum,7))*2.2,0,1); l=np.clip(l*(.72+.56*det),0,1)[...,None]
     mix=lambda c,q=l: c[0]*(1-q)+c[1]*q
     col=mix(C['granite'])*(1-DARK[...,None])+mix(C['peak'])*DARK[...,None]; col=col*(1-mead[...,None]*.6)+mix(C['grass'])*mead[...,None]*.6; col=col*(1-tr[...,None])+mix(C['tree'])*tr[...,None]; col=col*(1-sn[...,None])+mix(C['snow'],np.clip(l*1.1+.1,0,1))*sn[...,None]; col=col*(1-wa[...,None])+mix(C['lake'],np.clip(.5+.15*nz,0,1)[...,None])*wa[...,None]
     pts=np.r_[np.c_[rx,ry],[xy(37.6975,-119.196),xy(37.6895,-119.2015),xy(37.672,-119.185),xy(37.662,-119.172)]]; hull=cv2.convexHull(np.float32((pts-[x0,y0])/ST))[:,0]; m=np.zeros(SH,'u1'); cv2.fillPoly(m,[np.int32(hull)],1); dd=cv2.distanceTransform(1-m,cv2.DIST_L2,5)*ST; vv=X*fw[0]+Y*fw[1]; fd=np.where(vv<np.median(rx*fw[0]+ry*fw[1]),fade*.42,fade); fd=G(fd,40); al=1-np.clip((dd+nz*(fd*.13)-90)/fd,0,1); al=al*al*(3-2*al)
+    al0=al
+    if style: col,al=style(dict(l=l[...,0],al=al,col=col,lam=lam,occ=occ,det=det)); al=np.maximum(al,.0045*(al0>.004))
     K=np.array([[x0,y0],[x1,y0],[x0,y1],[x1,y1]]); U=np.arange((K@rt).min(),(K@rt).max(),PX); V=np.arange((K@fw).min(),(K@fw).max(),PX*.5); sp,cp=np.sin(np.radians(pitch)),np.cos(np.radians(pitch)); h0=2400.; scr=lambda v,h: -(v*sp+(h-h0)*ex*cp)/PX; oy=scr(V[-1],4010)-20; H_=int(scr(V[0],2200)-oy)+30
     out=cast(np.dstack([HT,al,col]).astype('f4'),U,V,rt,fw,x0,y0,ST,sp,cp,ex,h0,PX,oy,H_)
-    rh=mc(HT,[(ry-y0)/ST,(rx-x0)/ST],order=1); P=np.c_[(rx*rt[0]+ry*rt[1]-U[0])/PX,scr(rx*fw[0]+ry*fw[1],rh+14)-oy]; P=np.c_[gf(P[:,0],1.5),gf(P[:,1],1.5)]; hid=behind(np.where(al>.3,HT,0),rx,ry,rh,fw,x0,y0,ST,ex,sp/cp)
-    ys,xs=np.nonzero(out[...,3]>.05); bb=(xs.min(),ys.min(),xs.max()+1,ys.max()+1); return np.clip(out[bb[1]:bb[3],bb[0]:bb[2]],0,1),P-[bb[0],bb[1]],hid
+    rh=mc(HT,[(ry-y0)/ST,(rx-x0)/ST],order=1); P=np.c_[(rx*rt[0]+ry*rt[1]-U[0])/PX,scr(rx*fw[0]+ry*fw[1],rh+14)-oy]; P=np.c_[gf(P[:,0],1.5),gf(P[:,1],1.5)]; hid=behind(np.where(al0>.3,HT,0),rx,ry,rh,fw,x0,y0,ST,ex,sp/cp)
+    ys,xs=np.nonzero(out[...,3]>.05); bb=(xs.min(),ys.min(),xs.max()+1,ys.max()+1); return np.clip(out[bb[1]:bb[3],bb[0]:bb[2]],0,1),P-[bb[0],bb[1]],hid,dict(rt=rt,fw=fw,sp=sp,cp=cp,ex=ex,h0=h0,PX=PX,oy=oy,U0=U[0],bb=bb,al=al0)
 if __name__=='__main__':
     print('highest',round(HT.max())); [print(n_,(v*255).astype(int).tolist()) for n_,v in C.items()]; R=[]
     for az,pi in((215,34),(250,34),(290,32),(320,32)):
