@@ -2,7 +2,7 @@
 const NS = 'http://www.w3.org/2000/svg', make = (n, a = {}, ...kids) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); e.append(...kids); return e; };
 const stop = (offset, color, o = 1) => make('stop', { offset, 'stop-color': color, 'stop-opacity': o });
 
-export function night(box, svg) {
+export function night(box, svg, tell, hush) {
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   const road = svg.querySelector('.road'), L = road.getTotalLength(), LONG = 14, REST = 2.5;
   const pool = make('circle', { r: 15, style: 'fill:url(#reach);opacity:1' }), ahead = make('path', { class: 'ahead', d: road.getAttribute('d'), mask: 'url(#lit)' }), cone = make('path', { class: 'cone', d: 'M0 0L26 -9Q30 0 26 9Z' });
@@ -13,8 +13,8 @@ export function night(box, svg) {
     if (!on) return; since ??= was = t; const d = L * Math.min(1, ((t - since) / 1000) % (LONG + REST) / LONG), at = k => road.getPointAtLength(Math.min(L, d + k)), p = at(0), lit = at(9), q = at(12);
     dot.setAttribute('transform', `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`); pool.setAttribute('cx', lit.x); pool.setAttribute('cy', lit.y);
     if (Math.hypot(q.x - p.x, q.y - p.y) > .5) { const e = Math.atan2(q.y - p.y, q.x - p.x); face ??= e; face += Math.atan2(Math.sin(e - face), Math.cos(e - face)) * (1 - Math.exp(-(t - was) / 60)); }
-    was = t; cone.setAttribute('transform', `rotate(${((face || 0) * 180 / Math.PI).toFixed(1)})`); requestAnimationFrame(ride);
+    was = t; cone.setAttribute('transform', `rotate(${((face || 0) * 180 / Math.PI).toFixed(1)})`); tell(d / L); requestAnimationFrame(ride);
   };
-  const start = () => { if (on) return; on = true; since = face = undefined; box.classList.add('dark'); dot.classList.add('on'); requestAnimationFrame(ride); }, end = () => { if (box.matches(':hover') || box.matches(':focus-visible')) return; on = false; box.classList.remove('dark'); dot.classList.remove('on'); };
+  const start = () => { if (on) return; on = true; since = face = undefined; box.classList.add('dark'); dot.classList.add('on'); requestAnimationFrame(ride); }, end = () => { if (box.matches(':hover') || box.matches(':focus-visible')) return; on = false; box.classList.remove('dark'); hush(); dot.classList.remove('on'); };
   box.addEventListener('pointerenter', start); box.addEventListener('focus', () => { if (box.matches(':focus-visible')) start(); }); box.addEventListener('pointerleave', end); box.addEventListener('blur', end); if (box.matches(':hover')) start();
 }
