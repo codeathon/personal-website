@@ -1,6 +1,6 @@
 """The California coast in the sky: his ride (ride.json) on the real land. Heights from the US Geological Survey (3DEP, dem.png: black 0, white 1800 m), colours from its aerial
 pictures (land.png), both for longitude -123.3..-117.6 and latitude 33.5..38.2; the shore from Natural Earth (npm pack world-atlas). The land ends along the crest of the coast ranges,
-found in the heights. Writes sky.webp and route.json: the road for the dot, the towns he slept in, and `waves`, the surf that rolls in when it is pointed at."""
+found in the heights. Writes sky.webp and route.json: the road for the dot, the towns he slept in, and `waves`, pictures of the surf that rolls in when it is pointed at."""
 import json,numpy as np,cv2,numba as nb,cairocffi as cairo
 from scipy.ndimage import distance_transform_edt as edt, gaussian_filter as G, gaussian_filter1d as gf, map_coordinates as mc
 ss=lambda a,b,v:(lambda u:u*u*(3-2*u))(np.clip((v-a)/(b-a),0,1)); KX=111.32*np.cos(np.radians(35.9)); KY=111.; O=(-123.3,38.2)      # km east and south of the corner
@@ -32,12 +32,21 @@ def shade(z,lx,ly,lz=.75):
     gy,gx=np.gradient(HS*z,ST); n=np.sqrt(gx**2+gy**2+1); l=np.hypot(np.hypot(lx,ly),lz); return np.clip((-gx*lx-gy*ly+lz)/n/l,0,1)
 def ground(z,lx,ly,sat=1.15,gain=1.25):      # his coast: real colours, moon from over the sea
     sh=shade(z,lx,ly); c=LC*LC*.35+LC*.65; lu=c@np.array([.3,.59,.11],'f4'); c=np.clip(lu[...,None]+(c-lu[...,None])*sat,0,1); c=c*(.20+1.15*sh[...,None]**1.15)*gain*np.array([.86,.94,1.05]); sand=np.exp(-(near/WIDE)**2)*ss(.20,.03,HS); c=np.where(bay[...,None],np.array([.03,.17,.22]),c); return c*(1-.75*sand[...,None])+np.array([.80,.70,.52])*.75*sand[...,None]*(.5+.6*sh[...,None])
-def water(scale):       # shallow to deep, then the breaking lines
-    dd=D/scale; c=np.array([.012,.060,.125])+np.array([.015,.17,.235])*np.exp(-(dd/80)**1.3)[...,None]+np.array([.10,.34,.32])*np.exp(-dd/8)[...,None]; n=noise(H0,W0,60,60,3); m=noise(H0,W0,14,14,5)
-    f=np.exp(-((D/scale-.3)/1.25)**2)*(.98); 
-    for o,w,a in((5.5,1.,.62),(12.5,1.05,.44),(21,1.1,.30),(31,1.1,.20),(43,1.1,.12),(57,1.2,.14),(73,1.2,.09)): f=np.maximum(f,a*np.exp(-((dd-o-.55*n)/w)**2)*ss(-.7,.7,m+.3*n))
-    for i in(1,): f=np.maximum(f,.5*np.exp(-(edt(sea&True)*ST/scale/.8)**2)*(D>8)) 
-    return c*(1-f[...,None])+np.array([.86,.94,.95])*f[...,None]
+sm_=lambda f,r:G(f,r)
+def swell():      # the real chop of the sea off Big Sur (sea.png, the same aerial pictures), turned so that its crests run with the coast
+    g=cv2.imread('sea.png')[400:985,520:1195,:3].astype('f4')@np.array([.2,.5,.3],'f4'); g=g-G(g,26); g=g/np.sqrt(G(g*g,40)+30); g=np.pad(g,((585,585),(675,675)),mode='reflect'); a=np.radians(-38); k=SW; cx,cy=g.shape[1]/2,g.shape[0]/2
+    M=np.float32([[np.cos(a)/k,np.sin(a)/k,0],[-np.sin(a)/k,np.cos(a)/k,0]]); M[:,2]=[cx-(M[0,0]*W0/2+M[0,1]*H0/2),cy-(M[1,0]*W0/2+M[1,1]*H0/2)]; return cv2.warpAffine(g,M,(W0,H0),flags=cv2.INTER_LINEAR|cv2.WARP_INVERSE_MAP,borderMode=cv2.BORDER_REFLECT)
+SW=2.3
+def water(scale):       # its colours from the same picture: turquoise over the sand, teal, then the deep blue
+    dd=np.maximum(D,0)/scale; lo=noise(H0,W0,220,220,11,3); v=dd*(1+.16*lo); st=(0,5,15,42,100,400); cs=np.array([(.24,.66,.66),(.10,.52,.60),(.035,.34,.54),(.03,.22,.46),(.03,.145,.35),(.02,.08,.22)]); c=np.dstack([np.interp(v,st,cs[:,q_]) for q_ in range(3)])
+    t=swell(); c=c*(1+.17*np.clip(t,-1.6,2.2))[...,None]; gl=np.clip(t-1.15,0,1.6)*ss(3,14,dd)*(.55+.45*np.clip(noise(H0,W0,170,120,21,2),-1,1)); c=c+np.array([.62,.78,.86])*(.20*gl)[...,None]      # the light on the crests
+    fine=noise(H0,W0,7,7,31,3); mid=noise(H0,W0,34,34,32,3); big=noise(H0,W0,110,110,33,2)
+    wide=2.0+1.5*np.clip(mid+.5*big,-1,2.2); f=ss(wide+1.0,wide-1.0,dd+.75*fine)      # the surf on the rocks, never the same width twice
+    for o,w,a,cut in((7.5,1.25,.95,-.15),(14,1.15,.80,.25),(23,1.0,.60,.6)):      # the waves behind it: lit green on the way up, white where they break
+        u_=dd-o-1.7*mid-.9*big; brk=ss(cut-.25,cut+.35,noise(H0,W0,90,90,int(40+o),2)+.35*mid); c=c+np.array([.05,.20,.19])*(np.exp(-((u_-1.9)/1.6)**2)*.9*brk)[...,None]; f=np.maximum(f,a*brk*ss(w+.55,w-.55,np.abs(u_)+.55*fine*ss(-2,2,-u_+1)+.25*fine)); f=np.maximum(f,a*.42*brk*ss(.15,.9,fine)*ss(-4.5,-.5,u_)*(u_<0))
+    cap=ss(2.75,3.3,noise(H0,W0,9,5,77,2)+.25*t)*ss(16,40,dd); f=np.maximum(f,.7*cap)      # a few white horses far out
+    isl_=edt(sea)*ST; f=np.maximum(f,.85*ss(2.2,.6,isl_+.5*fine)*(D>8)*sea)
+    return np.clip(c,0,1)*(1-f[...,None])+np.array([.95,.98,.98])*f[...,None]
 from skimage.graph import route_through_array
 # the land ends where the mountains do: along the highest line of the coast ranges, found in the height map
 g2=2; h=cv2.resize(HT,None,fx=1/g2,fy=1/g2,interpolation=cv2.INTER_AREA); i2=cv2.resize(np.float32(I),(h.shape[1],h.shape[0]),interpolation=cv2.INTER_AREA); wet=cv2.resize(np.uint8(sea|bay),(h.shape[1],h.shape[0]),interpolation=cv2.INTER_NEAREST)>0
@@ -53,7 +62,7 @@ far*=np.where(yy>440+PK,end,1)
 lan=ground(28,-.80,.42,1.05,1.2); lan=lan*(1-.55*ss(0,2.6,past)[...,None]*(past>0)[...,None])
 rim=np.exp(-(edt(ours)*ST/1.1)**2)*ours*ss(.2,.5,HS); lan=lan*(1+.55*rim[...,None])      # moon on the crest itself
 u=(R[-1]-R[0])/np.hypot(*(R[-1]-R[0])); L=(R[-1]-R[0])@u; al=((xx-R[0,0])*u[0]+(yy-R[0,1])*u[1])/L
-sw=ss(R[-1,1]+105,R[-1,1]-10,yy+.10*(R[-1,0]-xx))*ss(255,90,D)*ss(-.15,.03,al)*ss(1.2,1.0,al)
+sw=ss(R[-1,1]+105,R[-1,1]-10,yy+.10*(R[-1,0]-xx))*ss(255,90,D)*ss(-.085,.035,al)*ss(1.10,1.0,al)
 C=np.where(sea[...,None],water(1.35),lan); k=np.where(sea,sw,far); k=np.where(isl,ss(1.07,1.02,al),k); k=np.where(bay|((yy<R[0,1]-45)&~sea),0,k)
 k=np.where(sea,G(k,.7),k)
 SC=.5; EX,EY=170,60; OX,OY,W,H,sp,ex=250-PK/SC,70-PK*.93/SC,1500,1180,.93,15.      # the water runs EX and EY past the frame, to the left and below      # a little from the south, so that the crests stand up along the edge
@@ -82,20 +91,13 @@ for w,col in((13,(.02,.03,.05,.30)),(9,(.02,.03,.05,.35)),(5.2,(1,.88,.62,1))): 
 for i,j in enumerate(stops):      # where he slept, and both ends
     p=P[j]; big=i in(0,len(stops)-1); r=45 if big else 31; g=cairo.RadialGradient(*p,0,*p,r); g.add_color_stop_rgba(0,1,.886,.69,.9); g.add_color_stop_rgba(1,1,.886,.69,0); c.set_source(g); c.arc(*p,r,0,7); c.fill(); c.arc(*p,9.5 if big else 6.8,0,7); c.set_source_rgba(1,.97,.9,1); c.fill()
 S.write_to_png('sky.png'); from PIL import Image; Image.open('sky.png').resize((W+EX,H+EY),Image.LANCZOS).save('sky.webp',quality=88,method=6)
-from skimage.measure import find_contours
-waves=[]; Ds=G(np.where(sea,D,-I),6)
-for off in(7,16,28,42,58,76):
-    o=''
-    for e in find_contours(Ds[::2,::2],off):
-        e=e[:,::-1]*2*ST; 
-        if len(e)<300: continue
-        e=np.c_[gf(e[:,0],3+off*.3,mode='nearest'),gf(e[:,1],3+off*.3,mode='nearest')]; w=((e-R[0])@u)/L; e=e[(w>-.06)&(w<1.07)&((mc(np.float32(sw),[e[:,1]/ST,e[:,0]/ST],order=1)>.45)|(off<20))]      # only where there is water to carry them
-        if len(e)<300: continue
-        e=e*[1,sp]/SC+[OX,OY]; e=cv2.approxPolyDP(np.float32(e).reshape(-1,1,2),.9,False)[:,0]; o+='M'+'L'.join(f'{x:.0f} {y:.0f}' for x,y in e)
-    waves.append(o)
+# the waves that roll in when it is pointed at: the same broken surf, painted farther out and then nearer, shown one after the other
+fine,mid,big=noise(H0,W0,7,7,31,3),noise(H0,W0,34,34,32,3),noise(H0,W0,110,110,33,2); waves=[]
+for n_,(o,wd,a_) in enumerate(((34,1.5,.62),(25,1.6,.78),(16.5,1.7,.9),(9,1.9,1.))):
+    u_=np.maximum(D,0)/1.35-o-2.0*mid-1.2*big; brk=ss(-.55,.25,noise(H0,W0,90,90,61,2)+.35*mid); f=brk*np.maximum(ss(wd+.6,wd-.6,np.abs(u_)+.6*fine),.45*ss(.1,.9,fine)*ss(-6,-.5,u_)*(u_<0)); f=f*a_*sea*np.clip(sw*1.3,0,1)
+    w_=tilt(np.zeros((H0,W0),np.float32),np.float32(f),np.float32(np.full((H0,W0,3),.97)),W+EX,H+EY,SC,(OX+EX)*SC,OY*SC,ST,sp,ex)[...,3].clip(0,1); g_=np.dstack([np.full(w_.shape+(3,),248,'u1'),np.uint8(w_*255)]); Image.fromarray(g_).resize((int((W+EX)*.7),int((H+EY)*.7)),Image.LANCZOS).save(f'surf{n_+1}.webp',quality=70,method=6); waves.append(f'bikecation/surf{n_+1}.webp')
 Q=cv2.approxPolyDP(np.float32(P).reshape(-1,1,2),1.,False)[:,0]; v=np.r_[0,np.cumsum(np.hypot(*np.diff(Q,axis=0).T))]; at=lambda p:round(float(v[np.hypot(*(Q-p).T).argmin()]/v[-1]),4)
 TOWNS=(('San Francisco',52,30,'start','stay'),('Santa Cruz',-56,56,'end'),('Monterey',-62,34,'end'),('Big Sur',-62,40,'end'),('Morro Bay',-70,44,'end'),('Lompoc',-84,44,'end'),('Santa Barbara',-10,-158,'start'),('Los Angeles',-10,-135,'start','stay'))
 names=[[at(P[j]),round(float(P[j,0]+t_[1])),round(float(P[j,1]+t_[2])),t_[0],*t_[3:]] for j,t_ in zip(stops,TOWNS)]
-e0,e1=[(R[0]+u*q_*L)*[1,sp]/SC+[OX,OY] for q_ in(-.07,1.08)]
-json.dump(dict(size=[W,H],image=[-EX,0,W+EX,H+EY],path='M'+'L'.join(f'{x:.1f} {y:.1f}' for x,y in Q),time=16,type=80,names=names,waves=dict(lines=waves,ends=[round(float(q_)) for q_ in(*e0,*e1)])),open('route.json','w')); print(len(Q),[len(w) for w in waves],names)
+json.dump(dict(size=[W,H],image=[-EX,0,W+EX,H+EY],path='M'+'L'.join(f'{x:.1f} {y:.1f}' for x,y in Q),time=16,type=80,names=names,waves=waves),open('route.json','w')); print(len(Q),waves,names)
 q=np.array(Image.open('sky.webp').convert('RGBA')).astype(float)/255; b=q[...,:3]*q[...,3:]+np.array([.015,.03,.10])*(1-q[...,3:]); cv2.imwrite('/tmp/d.png',np.uint8(b*255)[...,::-1])

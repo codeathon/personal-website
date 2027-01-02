@@ -51,10 +51,10 @@ html #mark{position:absolute}
   #sky .pic text.top.on { opacity: 1; }
   #sky .pic text.top { paint-order: stroke; stroke: rgba(3,6,20,.7); stroke-width: .16em; stroke-linejoin: round; }
   #sky .pic text.top.stay { opacity: .8; }
-  #sky .pic .sea path, #sky a:is(:hover, :focus-visible) .pic .sea path { stroke: url(#surf); stroke-width: 3.2; fill: none; opacity: 0; filter: none; }
-  #sky a:is(:hover, :focus-visible) .pic .sea path { animation: surf 4.4s ease-in-out infinite; }
-  @keyframes surf { 0%, 62%, 100% { opacity: 0; } 26% { opacity: .5; } }
-  @media (prefers-reduced-motion: reduce) { #sky a:is(:hover, :focus-visible) .pic .sea path { animation: none; opacity: .25; } }
+  #sky .pic .sea image { opacity: 0; }
+  #sky a:is(:hover, :focus-visible) .pic .sea image { animation: surf 4.2s ease-in-out infinite; }
+  @keyframes surf { 0%, 46%, 100% { opacity: 0; } 20% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { #sky a:is(:hover, :focus-visible) .pic .sea image { animation: none; } }
   @media (max-width: 700px) { #sky .pic text.top { font-size: var(--type, 62px); } }
 </style>
 </head>
@@ -79,7 +79,7 @@ html #mark{position:absolute}
       const s = el('svg', { viewBox: `-6 -6 ${r.w * 100 + 12} ${r.h * 100 + 12}`, 'aria-hidden': 'true' });
       for (const leg of r.line) s.append(el('path', { d: 'M' + leg.map(p => (p[0] * 100).toFixed(1) + ' ' + (p[1] * 100).toFixed(1)).join('L'), pathLength: 1 }));
       r.stars.forEach(([x, y], i) => { const big = i === 0 || i === r.stars.length - 1; s.append(el('circle', { class: 'halo', cx: x * 100, cy: y * 100, r: big ? 6 : 4 }), el('circle', { cx: x * 100, cy: y * 100, r: big ? 1.3 : .9 })); });
-      const c = document.createElement('span'); c.textContent = r.when; c.className = 'when'; const at = document.createElement('span'); at.textContent = r.place || r.where; at.className = 'place'; if (!r.url) box.setAttribute('aria-description', 'Not written yet'); let shape = s; if (r.pic) { const [w, h] = r.route.size; const [ix, iy, iw, ih] = r.route.image || [0, 0, w, h]; s.replaceChildren(el('image', { href: '/journal/' + r.pic, x: ix, y: iy, width: iw, height: ih })); s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('class', 'pic'); if (r.route.type) s.style.setProperty('--type', r.route.type + 'px'); if (r.route.waves) sea(s, r.route.waves); const road = el('path', { d: r.route.path }); s.append(road); follow(box, s, [road], w > h ? 11 : 10, r.route.back, r.route.at, r.route.time, r.route.grow, r.route.names); } box.setAttribute('aria-label', [r.name, at.textContent, r.when].join(', ')); box.append(shape, at, c);      // pic: a picture of the land with the route on it, in place of the bare route
+      const c = document.createElement('span'); c.textContent = r.when; c.className = 'when'; const at = document.createElement('span'); at.textContent = r.place || r.where; at.className = 'place'; if (!r.url) box.setAttribute('aria-description', 'Not written yet'); let shape = s; if (r.pic) { const [w, h] = r.route.size; const [ix, iy, iw, ih] = r.route.image || [0, 0, w, h]; s.replaceChildren(el('image', { href: '/journal/' + r.pic, x: ix, y: iy, width: iw, height: ih })); s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('class', 'pic'); if (r.route.type) s.style.setProperty('--type', r.route.type + 'px'); if (r.route.waves) sea(s, r.route.waves, r.route.image); const road = el('path', { d: r.route.path }); s.append(road); follow(box, s, [road], w > h ? 11 : 10, r.route.back, r.route.at, r.route.time, r.route.grow, r.route.names); } box.setAttribute('aria-label', [r.name, at.textContent, r.when].join(', ')); box.append(shape, at, c);      // pic: a picture of the land with the route on it, in place of the bare route
       if (r.laps) circle(box, s, c, r); else if (r.night) import('/journal/sky/night.js?v=1').then(m => m.night(box, s)); else if (!r.pic) { follow(box, s, s.querySelectorAll('path'), 2); }
       if (r.url) box.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); veil.style.opacity = 1; setTimeout(() => location.href = box.href, 550); });
       document.getElementById('sky').append(box);
@@ -92,10 +92,9 @@ html #mark{position:absolute}
     const start = () => { if (on) return; on = true; since = undefined; requestAnimationFrame(ride); }, stop = () => { if (box.matches(':hover') || box.matches(':focus-visible')) return; on = false; g.classList.remove('on'); say(-1); rest(); };
     box.addEventListener('pointerenter', start); box.addEventListener('focus', () => { if (box.matches(':focus-visible')) start(); }); box.addEventListener('pointerleave', stop); box.addEventListener('blur', stop);
   }
-  // the sea beside a road: pointed at, lines of surf roll in to the shore, the farthest first
-  function sea(s, { lines, ends: [x1, y1, x2, y2] }) {
-    const g = el('linearGradient', { id: 'surf', gradientUnits: 'userSpaceOnUse', x1, y1, x2, y2 }); for (const [o, a] of [[0, 0], [.1, 1], [.9, 1], [1, 0]]) g.append(el('stop', { offset: o, 'stop-color': '#bfe6ee', 'stop-opacity': a }));
-    const w = el('g', { class: 'sea' }); lines.forEach((d, i) => { const p = el('path', { d }); p.style.animationDelay = (lines.length - 1 - i) * .55 + 's'; w.append(p); }); s.append(g, w);
+  // the sea beside a road: pointed at, waves roll in to the shore, each picture a little nearer
+  function sea(s, pics, [x, y, width, height]) {
+    const w = el('g', { class: 'sea' }); pics.forEach((p, i) => { const n = el('image', { href: '/journal/' + p + '?v=1', x, y, width, height }); n.style.animationDelay = i * .8 + 's'; w.append(n); }); s.append(w);
   }
   // `laps`: pointed at, the dot rides them all, slowly at first, and the line under the shape counts them
   function circle(box, s, under, r) {
