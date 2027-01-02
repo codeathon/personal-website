@@ -15,23 +15,27 @@ for q_ in((-122.33,37.72),(-122.42,37.95),(-122.15,37.57)):
     x_,y_=gg(*q_)
     if sea[y_,x_]==0: cv2.floodFill(sea,np.zeros((sea.shape[0]+2,sea.shape[1]+2),'u1'),(x_,y_),64)
 bay=(sea==64); print('bay km2',bay.sum()*ST*ST); sea=(sea==128)
-n,lab,st,_=cv2.connectedComponentsWithStats(np.uint8(~sea)); main=lab==1+st[1:,4].argmax(); c_=slice(P,-P); D=(edt(~main)*ST)[c_,c_]; I=(edt(main)*ST)[c_,c_]; near=(edt(sea)*ST)[c_,c_]; sea=sea[c_,c_]; bay=bay[c_,c_]
+n,lab,st,_=cv2.connectedComponentsWithStats(np.uint8(~sea)); main=lab==1+st[1:,4].argmax(); c_=slice(P,-P); D_=edt(~main)*ST; I_=edt(main)*ST; near_=edt(~sea)*ST; sea_,bay_=sea,bay; sea=sea[c_,c_]; bay=bay[c_,c_]
 fit=lambda f,m=cv2.INTER_CUBIC:cv2.resize(f,(W0,H0),interpolation=m)
 dm=cv2.imread('dem.png',0).astype('f4'); dm=np.where(np.abs(dm-187)<1.5,0,dm) if 0 else dm; HT=fit(dm)/255*1.8; HT[sea|bay]=0; HT=G(np.clip(HT,0,1.8),.8)
 im=cv2.imread('land.png')[...,:3]; bad=np.uint8((im.min(2)>235)|(im.max(2)<14)); sm=cv2.resize(np.uint8(sea),(im.shape[1],im.shape[0]),interpolation=cv2.INTER_AREA)>0; bad=cv2.dilate(np.uint8(bad|cv2.dilate(np.uint8(sm),np.ones((7,7)))),np.ones((3,3))); im=cv2.inpaint(im,bad,6,cv2.INPAINT_TELEA); LC=fit(im)[...,::-1].astype('f4')/255
 WIDE=1.1
+PK=P*ST; sea,bay,D,I,near=S_=sea_,bay_,D_,I_,near_
+big=lambda f:np.pad(f,((P,P),(P,P))+((0,0),)*(f.ndim-2),mode='edge'); HT=np.pad(HT,P); LC=big(LC); HT[sea|bay]=0; R=R+PK; O=(O[0]-PK/KX,O[1]+PK/KY); H0,W0=HT.shape
+SOFT=6.5; HS=G(HT,SOFT)*ss(0,1.6,near)      # the land glossed over: rounded ranges, no ridges or gullies
+LC=np.dstack([G(LC[...,i],22) for i in range(3)]); hy=ss(.03,.22,HS)[...,None]; hi=ss(.55,1.15,HS)[...,None]; LC=.42*LC+.58*((np.array([.60,.52,.37])*(1-hy)+np.array([.30,.37,.21])*hy)*(1-hi)+np.array([.56,.53,.45])*hi)      # sand, then green, then pale tops
 def noise(h,w,sx,sy,seed,o=4):
     r=np.random.RandomState(seed); v=0; a=1
     for _ in range(o): g=r.rand(max(4,int(h/sy)+3),max(4,int(w/sx)+3)).astype('f4'); v=v+a*(cv2.resize(g,(w,h),interpolation=cv2.INTER_CUBIC)-.5); a*=.55; sx=max(1.2,sx/2); sy=max(1.2,sy/2)
     return v/v.std()
 def shade(z,lx,ly,lz=.75):
-    gy,gx=np.gradient(G(HT,1.6)*z,ST); n=np.sqrt(gx**2+gy**2+1); l=np.hypot(np.hypot(lx,ly),lz); return np.clip((-gx*lx-gy*ly+lz)/n/l,0,1)
+    gy,gx=np.gradient(HS*z,ST); n=np.sqrt(gx**2+gy**2+1); l=np.hypot(np.hypot(lx,ly),lz); return np.clip((-gx*lx-gy*ly+lz)/n/l,0,1)
 def ground(z,lx,ly,sat=1.15,gain=1.25):      # his coast: real colours, moon from over the sea
-    sh=shade(z,lx,ly); c=LC*LC*.35+LC*.65; lu=c@np.array([.3,.59,.11],'f4'); c=np.clip(lu[...,None]+(c-lu[...,None])*sat,0,1); c=c*(.16+1.25*sh[...,None]**1.25)*gain*np.array([.86,.94,1.05]); sand=np.exp(-(near/WIDE)**2)*ss(.25,.06,HT); c=np.where(bay[...,None],np.array([.03,.17,.22]),c); return c*(1-.75*sand[...,None])+np.array([.80,.70,.52])*.75*sand[...,None]*(.5+.6*sh[...,None])
+    sh=shade(z,lx,ly); c=LC*LC*.35+LC*.65; lu=c@np.array([.3,.59,.11],'f4'); c=np.clip(lu[...,None]+(c-lu[...,None])*sat,0,1); c=c*(.20+1.15*sh[...,None]**1.15)*gain*np.array([.86,.94,1.05]); sand=np.exp(-(near/WIDE)**2)*ss(.20,.03,HS); c=np.where(bay[...,None],np.array([.03,.17,.22]),c); return c*(1-.75*sand[...,None])+np.array([.80,.70,.52])*.75*sand[...,None]*(.5+.6*sh[...,None])
 def water(scale):       # shallow to deep, then the breaking lines
-    dd=D/scale; c=np.array([.010,.045,.095])+np.array([.02,.20,.26])*np.exp(-dd/16)[...,None]+np.array([.10,.36,.34])*np.exp(-dd/4.2)[...,None]; n=noise(H0,W0,60,60,3); m=noise(H0,W0,14,14,5)
+    dd=D/scale; c=np.array([.012,.060,.125])+np.array([.015,.17,.235])*np.exp(-(dd/46)**1.3)[...,None]+np.array([.10,.34,.32])*np.exp(-dd/8)[...,None]; n=noise(H0,W0,60,60,3); m=noise(H0,W0,14,14,5)
     f=np.exp(-((D/scale-.3)/1.25)**2)*(.98); 
-    for o,w,a in((4.2,.85,.62),(8.6,.85,.38),(13.6,.8,.20)): f=np.maximum(f,a*np.exp(-((dd-o-.55*n)/w)**2)*ss(-.7,.7,m+.3*n))
+    for o,w,a in((5.5,1.,.62),(12.5,1.05,.44),(21,1.1,.30),(31,1.1,.20),(43,1.1,.12)): f=np.maximum(f,a*np.exp(-((dd-o-.55*n)/w)**2)*ss(-.7,.7,m+.3*n))
     for i in(1,): f=np.maximum(f,.5*np.exp(-(edt(sea&True)*ST/scale/.8)**2)*(D>8)) 
     return c*(1-f[...,None])+np.array([.86,.94,.95])*f[...,None]
 from skimage.graph import route_through_array
@@ -42,17 +46,17 @@ pt=lambda lo,la:(int((O[1]-la)*KY/km),int((lo-O[0])*KX/km)); way=[pt(*q_) for q_
 for a,b in zip(way,way[1:]): line+=route_through_array(cost,a,b,fully_connected=True,geometric=True)[0]
 line+= [pt(-118.00,34.10),pt(-118.02,33.90),pt(-118.10,33.70)]
 Lp=(np.array(line)[:,::-1]+.5)*g2; wall2=np.uint8(sea|bay); cv2.polylines(wall2,[np.int32(Lp*16)],False,1,3,8,4)
-cv2.line(wall2,(int((-122.52+123.3)*KX/ST),int((38.2-37.80)*KY/ST)),(int((-122.45+123.3)*KX/ST),int((38.2-37.835)*KY/ST)),1,3); f=wall2.copy(); cv2.floodFill(f,None,(int((-121.65+123.3)*KX/ST),int((38.2-36.15)*KY/ST)),2); ours=f==2; ours=cv2.morphologyEx(np.uint8(ours),cv2.MORPH_CLOSE,np.ones((5,5)))>0; ours&=~sea&~bay; print('km2',ours.sum()*ST*ST)
+cv2.line(wall2,(int((-122.52-O[0])*KX/ST),int((O[1]-37.80)*KY/ST)),(int((-122.45-O[0])*KX/ST),int((O[1]-37.835)*KY/ST)),1,3); f=wall2.copy(); cv2.floodFill(f,None,(int((-121.65-O[0])*KX/ST),int((O[1]-36.15)*KY/ST)),2); ours=f==2; ours=cv2.morphologyEx(np.uint8(ours),cv2.MORPH_CLOSE,np.ones((5,5)))>0; ours&=~sea&~bay; print('km2',ours.sum()*ST*ST)
 past=edt(~ours)*ST; far=ss(3.2,.3,past); far=np.where(bay,0,far)      # the far side of the crest falls away into the dark
-yy,xx=np.mgrid[0:H0,0:W0]*ST; isl=~sea&(I==0)&~bay&(yy>300); end=ss((-117.92+123.3)*KX,(-118.26+123.3)*KX,xx+.25*(yy-460))
-far*=np.where(yy>440,end,1)
-lan=ground(9,-.75,.55); lan=lan*(1-.55*ss(0,2.6,past)[...,None]*(past>0)[...,None])
-rim=np.exp(-(edt(ours)*ST/1.1)**2)*ours*ss(.25,.6,HT); lan=lan*(1+.55*rim[...,None])      # moon on the crest itself
+yy,xx=np.mgrid[0:H0,0:W0]*ST; isl=~sea&(I==0)&~bay&(yy>300+PK)&(yy<R[-1,1]+38); end=ss((-117.92-O[0])*KX,(-118.26-O[0])*KX,xx+.25*(yy-460-PK))
+far*=np.where(yy>440+PK,end,1)
+lan=ground(28,-.80,.42,1.05,1.2); lan=lan*(1-.55*ss(0,2.6,past)[...,None]*(past>0)[...,None])
+rim=np.exp(-(edt(ours)*ST/1.1)**2)*ours*ss(.2,.5,HS); lan=lan*(1+.55*rim[...,None])      # moon on the crest itself
 u=(R[-1]-R[0])/np.hypot(*(R[-1]-R[0])); L=(R[-1]-R[0])@u; al=((xx-R[0,0])*u[0]+(yy-R[0,1])*u[1])/L
-sw=ss(yy.max()-1,yy.max()-35,yy)*ss(95,6,D)*ss(-.085,.01,al)*ss(1.10,1.0,al)
-C=np.where(sea[...,None],water(1.35),lan); k=np.where(sea,sw,far); k=np.where(isl,ss(1.07,1.02,al),k); k=np.where(bay,0,k)
+sw=ss(R[-1,1]+68,R[-1,1]-22,yy+.10*(R[-1,0]-xx))*ss(175,45,D)*ss(-.115,.03,al)*ss(1.17,1.0,al)
+C=np.where(sea[...,None],water(1.35),lan); k=np.where(sea,sw,far); k=np.where(isl,ss(1.07,1.02,al),k); k=np.where(bay|((yy<R[0,1]-45)&~sea),0,k)
 k=np.where(sea,G(k,.7),k)
-OX,OY,W,H,SC,sp,ex=95,70,1300,1180,.5,.93,11.      # a little from the south, so that the crests stand up along the edge
+SC=.5; OX,OY,W,H,sp,ex=250-PK/SC,70-PK*.93/SC,1500,1180,.93,15.      # a little from the south, so that the crests stand up along the edge
 @nb.njit(parallel=True,fastmath=True)
 def tilt(h,k,C,W2,H2,sc,ox,oy,ST,sp,ex):
     out=np.zeros((H2,W2,4),np.float32); hh,ww=h.shape
@@ -72,7 +76,7 @@ def tilt(h,k,C,W2,H2,sc,ox,oy,ST,sp,ex):
                 p-=1
             top=min(top,y)
     return out
-Z=2; A=tilt(np.float32(np.where(sea,0,HT)),np.float32(k),np.float32(C),W*Z,H*Z,SC/Z,OX*SC,OY*SC,ST,sp,ex); hr=mc(G(HT,1),[R[:,1]/ST,R[:,0]/ST],order=1); P=np.c_[gf(R[:,0]/SC+OX,1.2),gf((R[:,1]*sp-hr*ex)/SC+OY,1.6)]
+Z=2; A=tilt(np.float32(np.where(sea,0,HS)),np.float32(k),np.float32(C),W*Z,H*Z,SC/Z,OX*SC,OY*SC,ST,sp,ex); hr=mc(HS,[R[:,1]/ST,R[:,0]/ST],order=1); P=np.c_[gf(R[:,0]/SC+OX,1.2),gf((R[:,1]*sp-hr*ex)/SC+OY,1.6)]
 E_=255*np.dstack([A[...,2::-1],A[...,3:]]).clip(0,1); E_[...,:3]=np.minimum(E_[...,:3],E_[...,3:]); S=cairo.ImageSurface.create_for_data(bytearray(np.ascontiguousarray(E_.astype('u1')).tobytes()),cairo.FORMAT_ARGB32,W*Z,H*Z,W*Z*4); c=cairo.Context(S); c.scale(Z,Z); c.set_line_cap(1); c.set_line_join(1)
 for w,col in((13,(.02,.03,.05,.30)),(9,(.02,.03,.05,.35)),(5.2,(1,.88,.62,1))): c.move_to(*P[0]); [c.line_to(*p) for p in P[1:]]; c.set_source_rgba(*col); c.set_line_width(w); c.stroke()
 for i,j in enumerate(stops):      # where he slept, and both ends
@@ -80,7 +84,7 @@ for i,j in enumerate(stops):      # where he slept, and both ends
 S.write_to_png('sky.png'); from PIL import Image; Image.open('sky.png').resize((W,H),Image.LANCZOS).save('sky.webp',quality=88,method=6)
 from skimage.measure import find_contours
 waves=[]; Ds=G(np.where(sea,D,-I),6)
-for off in(4.5,10,16.5,24):
+for off in(7,16,28,42):
     o=''
     for e in find_contours(Ds[::2,::2],off):
         e=e[:,::-1]*2*ST; 
@@ -93,5 +97,5 @@ Q=cv2.approxPolyDP(np.float32(P).reshape(-1,1,2),1.,False)[:,0]; v=np.r_[0,np.cu
 TOWNS=(('San Francisco',52,30,'start','stay'),('Santa Cruz',-56,56,'end'),('Monterey',-62,34,'end'),('Big Sur',-62,40,'end'),('Morro Bay',-70,44,'end'),('Lompoc',-84,44,'end'),('Santa Barbara',-10,-158,'start'),('Los Angeles',-10,-135,'start','stay'))
 names=[[at(P[j]),round(float(P[j,0]+t_[1])),round(float(P[j,1]+t_[2])),t_[0],*t_[3:]] for j,t_ in zip(stops,TOWNS)]
 e0,e1=[(R[0]+u*q_*L)*[1,sp]/SC+[OX,OY] for q_ in(-.07,1.08)]
-json.dump(dict(size=[W,H],path='M'+'L'.join(f'{x:.1f} {y:.1f}' for x,y in Q),time=16,type=92,names=names,waves=dict(lines=waves,ends=[round(float(q_)) for q_ in(*e0,*e1)])),open('route.json','w')); print(len(Q),[len(w) for w in waves],names)
+json.dump(dict(size=[W,H],path='M'+'L'.join(f'{x:.1f} {y:.1f}' for x,y in Q),time=16,type=80,names=names,waves=dict(lines=waves,ends=[round(float(q_)) for q_ in(*e0,*e1)])),open('route.json','w')); print(len(Q),[len(w) for w in waves],names)
 q=np.array(Image.open('sky.webp').convert('RGBA')).astype(float)/255; b=q[...,:3]*q[...,3:]+np.array([.015,.03,.10])*(1-q[...,3:]); cv2.imwrite('/tmp/d.png',np.uint8(b*255)[...,::-1])
