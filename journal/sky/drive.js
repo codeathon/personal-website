@@ -10,7 +10,7 @@ const car = () => { const body = 'M-9 -2.2V-5.1Q-9 -6.2 -7.9 -6.4L-6.6 -9.3Q-6.2
   return make('g', {}, line(body, 2.6, DARK), line(bike, 2, DARK), full(body), full('M-5.5 -6.6L-4.7 -8.9H-1.9V-6.6ZM-.9 -6.6V-8.9H1.5L3.3 -6.6Z', DARK), ...[-3.2, .6].map(x => full(`M${x - 1.3} -6.6Q${x - 1.2} -8.5 ${x} -8.5Q${x + 1.2} -8.5 ${x + 1.3} -6.6Z`, '#ffb45e')), ...[-5, 5].flatMap(x => [make('circle', { cx: x, cy: -1.9, r: 2.5, style: `fill:${DARK}` }), make('circle', { cx: x, cy: -1.9, r: 1.6 })]), line('M-4.8 -11.1H2', .6), line(bike, .55), wheel(-3.9, -12.9, 1.5, .55), wheel(2.3, -12.9, 1.5, .55)); };
 
 export function drive(box, svg, towns, under) {
-  const roads = [...svg.querySelectorAll('path')]; svg.classList.add('trip');
+  const roads = [...svg.querySelectorAll('.road')]; svg.classList.add('trip');
   const lamps = towns.map(([x, y]) => make('circle', { class: 'lamp', cx: x * 100, cy: y * 100, r: 7 }));
   const glow = make('circle', { class: 'halo', r: 7, style: 'opacity:.8' }), dot = make('circle', { r: 2.5, style: 'fill:#fff' }), down = make('g', { class: 'by' }, car()), him = rider(), home = make('g', { class: 'by' }, make('g', { transform: 'translate(0 2) scale(.13)' }, him.node)), beside = make('g', {}, down, home), me = make('g', { class: 'me' }, make('g', {}, glow, dot), beside); svg.append(...lamps, me);
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;

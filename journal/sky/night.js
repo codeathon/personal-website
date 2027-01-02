@@ -4,7 +4,7 @@ const stop = (offset, color, o = 1) => make('stop', { offset, 'stop-color': colo
 
 export function night(box, svg) {
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-  const road = svg.querySelector('path'), L = road.getTotalLength(), LONG = 14, REST = 2.5;
+  const road = svg.querySelector('.road'), L = road.getTotalLength(), LONG = 14, REST = 2.5;
   const pool = make('circle', { r: 15, style: 'fill:url(#reach);opacity:1' }), ahead = make('path', { class: 'ahead', d: road.getAttribute('d'), mask: 'url(#lit)' }), cone = make('path', { class: 'cone', d: 'M0 0L26 -9Q30 0 26 9Z' });
   const dot = make('g', { class: 'dot' }, cone, make('circle', { class: 'halo', r: 9 }), make('circle', { r: 2.6 }));
   svg.append(make('defs', {}, make('radialGradient', { id: 'beam', gradientUnits: 'userSpaceOnUse', cx: 0, cy: 0, r: 25 }, stop(0, '#ffedc4', .8), stop(.5, '#ffe2a8', .24), stop(1, '#ffe2a8', 0)), make('radialGradient', { id: 'reach' }, stop(0, '#fff'), stop(.35, '#999'), stop(1, '#000')), make('mask', { id: 'lit', maskUnits: 'userSpaceOnUse', x: -60, y: -60, width: 260, height: 260 }, pool)), ahead, dot);

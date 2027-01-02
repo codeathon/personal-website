@@ -42,7 +42,7 @@ main>p{margin:4px 0 clamp(10px,2vh,24px);text-align:center;color:#c3bccb}
 #sky :is(a,.later):is(:hover,:focus-visible) .halo{opacity:1}
 #sky a:focus-visible b,#sky .later:focus-visible b{text-decoration:underline;text-underline-offset:4px}
 #sky .ahead,#sky .cone,#sky .dot .halo{opacity:0}#sky .cone,#sky a:is(:hover,:focus-visible) .cone{fill:url(#beam);stroke:none}#sky .dot.on .cone,#sky .dark .ahead,#sky .dot.on .halo{opacity:1}
-#sky .dark path:not(.ahead,.cone){stroke:#96a5cd;opacity:.1}#sky .dark svg>circle{opacity:0!important}#sky a path,#sky a svg>circle{transition:opacity .6s,stroke .6s,stroke-width .4s}
+#sky .dark path:is(.road,.near,.far){stroke:#96a5cd!important;opacity:0!important}#sky .dark path.road{opacity:.1!important}#sky .dark svg>circle{opacity:0!important}#sky a path,#sky a svg>circle{transition:opacity .6s,stroke .6s,stroke-width .4s}
 #veil{position:fixed;inset:0;background:#0a1030;opacity:0;pointer-events:none;transition:opacity .6s}
 @media(max-width:700px){main{padding-bottom:46vh}#sky{gap:26px 5vw}#sky>*{width:42vw}#sky svg{height:136px}#sky .pic,#sky a:is(:hover,:focus-visible) .pic{transform:scale(1.08)}#sky b{font-size:18px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -54,15 +54,17 @@ html #mark{position:absolute}
   #sky .pic .sea image { opacity: 0; }
   #sky a:is(:hover, :focus-visible) .pic .sea image { animation: surf 4.2s ease-in-out infinite; }
   #sky .lights > image, #sky .lights .sea { filter: brightness(.8) saturate(.85); transition: filter .7s; } #sky a:is(:hover, :focus-visible) .lights > image, #sky a:is(:hover, :focus-visible) .lights .sea { filter: brightness(.42) saturate(.75); }
-  #sky .lights path.road, #sky a:is(:hover, :focus-visible) .lights path.road { stroke: #ffdf9c; stroke-width: 13; opacity: 1; }
-  #sky .lights path.near, #sky a:is(:hover, :focus-visible) .lights path.near { stroke: #ffcf7a; stroke-width: 26; opacity: .18; }
-  #sky .lights path.far, #sky a:is(:hover, :focus-visible) .lights path.far { stroke: #ffcf7a; stroke-width: 44; opacity: .1; }
   #sky .lights circle { fill: #fff; } #sky .lights .halo { fill: url(#g); }
   #sky .when { transition: opacity .18s; } #sky .when.town { color: #ffdf9c; }
   @keyframes surf { 0%, 46%, 100% { opacity: 0; } 20% { opacity: .4; } }
   @media (prefers-reduced-motion: reduce) { #sky a:is(:hover, :focus-visible) .pic .sea image { animation: none; } }
   #sky .trip .lamp { fill: url(#g); opacity: 0; transition: opacity .55s; } #sky .trip .lamp.on { opacity: 1; }
   #sky .trip .me { visibility: hidden; transition: opacity .25s; } #sky .trip .me.on { visibility: visible; } #sky .trip .by { transition: opacity .5s; }
+  /* the route: a bright line and two soft ones under it, the same on screen for every shape (`--big`: how much the pictures are enlarged) */
+  #sky .pic { --big: 1.3; } @media (max-width: 700px) { #sky .pic { --big: 1.08; } }
+  #sky path.road, #sky .pic path.road, #sky :is(a, .later):is(:hover, :focus-visible) path.road, #sky :is(a, .later):is(:hover, :focus-visible) .pic path.road { stroke: #ffdf9c; stroke-width: calc(1.7px / var(--big, 1)); opacity: 1; vector-effect: non-scaling-stroke; }
+  #sky path.near, #sky .pic path.near, #sky :is(a, .later):is(:hover, :focus-visible) path.near, #sky :is(a, .later):is(:hover, :focus-visible) .pic path.near { stroke: #ffcf7a; stroke-width: calc(3.4px / var(--big, 1)); opacity: 0.18; vector-effect: non-scaling-stroke; }
+  #sky path.far, #sky .pic path.far, #sky :is(a, .later):is(:hover, :focus-visible) path.far, #sky :is(a, .later):is(:hover, :focus-visible) .pic path.far { stroke: #ffcf7a; stroke-width: calc(5.8px / var(--big, 1)); opacity: 0.1; vector-effect: non-scaling-stroke; }
   @media (max-width: 700px) { #sky .pic text.top { font-size: var(--type, 62px); } }
 </style>
 </head>
@@ -85,14 +87,16 @@ html #mark{position:absolute}
     for (const r of rides) {
       const box = document.createElement(r.url ? 'a' : 'div'); if (r.url) box.href = '/journal/' + r.url; else { box.className = 'later'; box.tabIndex = 0; }
       const s = el('svg', { viewBox: `-6 -6 ${r.w * 100 + 12} ${r.h * 100 + 12}`, 'aria-hidden': 'true' });
-      for (const leg of r.line) s.append(el('path', { d: 'M' + leg.map(p => (p[0] * 100).toFixed(1) + ' ' + (p[1] * 100).toFixed(1)).join('L'), pathLength: 1 }));
+      glow(s, r.line.map(leg => 'M' + leg.map(p => (p[0] * 100).toFixed(1) + ' ' + (p[1] * 100).toFixed(1)).join('L')));
       r.stars.forEach(([x, y], i) => { const big = i === 0 || i === r.stars.length - 1; s.append(el('circle', { class: 'halo', cx: x * 100, cy: y * 100, r: big ? 6 : 4 }), el('circle', { cx: x * 100, cy: y * 100, r: big ? 1.3 : .9 })); });
-      const c = document.createElement('span'); c.textContent = r.when; c.className = 'when'; const at = document.createElement('span'); at.textContent = r.place || r.where; at.className = 'place'; if (!r.url) box.setAttribute('aria-description', 'Not written yet'); let shape = s; if (r.pic) { const [w, h] = r.route.size; const [ix, iy, iw, ih] = r.route.image || [0, 0, w, h]; s.replaceChildren(el('image', { href: '/journal/' + r.pic, x: ix, y: iy, width: iw, height: ih })); s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('class', 'pic'); if (r.route.type) s.style.setProperty('--type', r.route.type + 'px'); if (r.route.waves) sea(s, r.route.waves, r.route.image); const road = el('path', { d: r.route.path }); if (r.route.towns) lights(box, s, road, c, r); else { s.append(road); follow(box, s, [road], w > h ? 11 : 10, r.route.back, r.route.at, r.route.time, r.route.grow, r.route.names); } } box.setAttribute('aria-label', [r.name, at.textContent, r.when].join(', ')); box.append(shape, at, c);      // pic: a picture of the land with the route on it, in place of the bare route
-      if (r.laps) circle(box, s, c, r); else if (r.night) import('/journal/sky/night.js?v=1').then(m => m.night(box, s)); else if (r.towns) import('/journal/sky/drive.js?v=5').then(m => m.drive(box, s, r.towns, c)); else if (!r.pic) { follow(box, s, s.querySelectorAll('path'), 2); }
+      const c = document.createElement('span'); c.textContent = r.when; c.className = 'when'; const at = document.createElement('span'); at.textContent = r.place || r.where; at.className = 'place'; if (!r.url) box.setAttribute('aria-description', 'Not written yet'); let shape = s; if (r.pic) { const [w, h] = r.route.size; const [ix, iy, iw, ih] = r.route.image || [0, 0, w, h]; s.replaceChildren(el('image', { href: '/journal/' + r.pic, x: ix, y: iy, width: iw, height: ih })); s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('class', 'pic'); if (r.route.type) s.style.setProperty('--type', r.route.type + 'px'); if (r.route.waves) sea(s, r.route.waves, r.route.image); const [road] = glow(s, [r.route.path]); if (r.route.towns) lights(box, s, road, c, r); else { follow(box, s, [road], w > h ? 11 : 10, r.route.back, r.route.at, r.route.time, r.route.grow, r.route.names); } } box.setAttribute('aria-label', [r.name, at.textContent, r.when].join(', ')); box.append(shape, at, c);      // pic: a picture of the land with the route on it, in place of the bare route
+      if (r.laps) circle(box, s, c, r); else if (r.night) import('/journal/sky/night.js?v=2').then(m => m.night(box, s)); else if (r.towns) import('/journal/sky/drive.js?v=6').then(m => m.drive(box, s, r.towns, c)); else if (!r.pic) { follow(box, s, s.querySelectorAll('.road'), 2.6); }
       if (r.url) box.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); veil.style.opacity = 1; setTimeout(() => location.href = box.href, 550); });
       document.getElementById('sky').append(box);
     }
   });
+  // every route is the same bright line with the same soft light around it, however big its shape is
+  function glow(s, legs) { for (const n of ['far', 'near', 'road']) for (const d of legs) s.append(el('path', { d, class: n })); return s.querySelectorAll('.road'); }
   // pointed at, a dot goes along the route from start to end (and back, if he came back the same way), rests a moment and goes again
   function follow(box, s, roads, r, back, at, time = 13, grow = 1, names = []) { /* `names`: the top of a climb or a town, said as the dot gets there; `stay`: always there */ const tops = names.map(([k, x, y, t, side = 'middle', stay = '']) => { const n = el('text', { x, y: side === 'middle' ? y - 50 : y, class: 'top ' + stay, 'text-anchor': side }); n.textContent = t; return [k, n]; }), say = k => tops.forEach(([a, n]) => n.classList.toggle('on', k > a - .03 && k < a + .03)); /* `grow`: how big the dot is far away, at the start; it comes nearer */
     const halo = el('circle', { class: 'halo', r: r * 3.8 }), dot = el('circle', { r }), g = el('g', { class: 'dot' }); g.append(halo, dot); s.append(g, ...tops.map(t => t[1])); const rest = () => { if (at == null) return; const p = roads[0].getPointAtLength(roads[0].getTotalLength() * at); g.setAttribute('transform', `translate(${p.x} ${p.y}) scale(${grow})`); g.classList.add('on'); }; rest(); if (matchMedia('(prefers-reduced-motion:reduce)').matches) return; /* `at`: its light is always there, waiting that far along */ let on = false, since, L, all;
@@ -102,7 +106,7 @@ html #mark{position:absolute}
   }
   // a bright road on a picture: pointed at, the picture goes dark like a theatre, and the line under the shape says the town the dot has come to
   function lights(box, s, road, under, r) {
-    s.classList.add('lights'); for (const n of ['far', 'near', 'road']) { const p = el('path', { d: road.getAttribute('d'), class: n }); s.append(p); road = p; }
+    s.classList.add('lights');
     const L = road.getTotalLength(); for (const [k] of r.route.towns) { const p = road.getPointAtLength(L * k); s.append(el('circle', { cx: p.x, cy: p.y, r: 11 })); }
     let now = r.when, later; const write = t => { if (t === now) return; now = t; under.style.opacity = 0; clearTimeout(later); later = setTimeout(() => { under.textContent = t; under.classList.toggle('town', t !== r.when); under.style.opacity = 1; }, 180); };
     const halo = el('circle', { class: 'halo', r: 87 }), dot = el('circle', { r: 23 }), g = el('g', { class: 'dot' }); g.append(halo, dot); s.append(g); if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
@@ -122,7 +126,7 @@ html #mark{position:absolute}
   }
   // `laps`: pointed at, the dot rides them all, slowly at first, and the line under the shape counts them
   function circle(box, s, under, r) {
-    const road = s.querySelector('path'), dots = s.querySelectorAll('circle'), home = [dots[0].getAttribute('cx'), dots[0].getAttribute('cy')], still = matchMedia('(prefers-reduced-motion:reduce)').matches; let on = 0, since;
+    const road = s.querySelector('.road'), dots = s.querySelectorAll('circle'), home = [dots[0].getAttribute('cx'), dots[0].getAttribute('cy')], still = matchMedia('(prefers-reduced-motion:reduce)').matches; let on = 0, since;
     const put = (x, y) => dots.forEach(d => { d.setAttribute('cx', x); d.setAttribute('cy', y); });
     const L = road.getTotalLength(); let from = 0, best = 1e9; for (let i = 0; i < 400; i++) { const p = road.getPointAtLength(L * i / 400), v = Math.hypot(p.x - home[0], p.y - home[1]); if (v < best) { best = v; from = i / 400; } }
     const ride = t => { if (!on) return; since ??= t; const s = (t - since) / 1000, n = Math.min(r.laps, s < 10 ? .3 * s + .06 * s * s : 9 + 1.5 * (s - 10)), p = road.getPointAtLength(L * ((from + n) % 1)); put(p.x, p.y); under.textContent = n < r.laps ? `lap ${Math.floor(n) + 1} of ${r.laps}` : `${r.laps} laps`; if (n < r.laps) requestAnimationFrame(ride); };
