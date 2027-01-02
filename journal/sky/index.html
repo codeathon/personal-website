@@ -41,9 +41,8 @@ main>p{margin:4px 0 clamp(10px,2vh,24px);text-align:center;color:#c3bccb}
 #sky :is(a,.later):is(:hover,:focus-visible) path{opacity:1;stroke-width:1.7}
 #sky :is(a,.later):is(:hover,:focus-visible) .halo{opacity:1}
 #sky a:focus-visible b,#sky .later:focus-visible b{text-decoration:underline;text-underline-offset:4px}
-#sky>*{position:relative}#sky svg,#sky span{position:relative}
-.day{position:absolute;pointer-events:none;opacity:0;left:50%;top:-84px;width:290px;height:270px;margin-left:-145px}
-#sky .now .dot .halo{opacity:0}#sky .now .dot.on .halo{opacity:1}#sky .now .dot circle:not(.halo){fill:#fff}#sky .bright .dot circle:not(.halo){stroke:#16203a;stroke-width:1.3}#sky .cone{fill:url(#beam);stroke:none!important;opacity:0}#sky a:not(.now) [mask='url(#lit)']{opacity:0}
+#sky .ahead,#sky .cone,#sky .dot .halo{opacity:0}#sky .cone,#sky a:is(:hover,:focus-visible) .cone{fill:url(#beam);stroke:none}#sky .dot.on .cone,#sky .dark .ahead,#sky .dot.on .halo{opacity:1}
+#sky .dark path:not(.ahead,.cone){stroke:#96a5cd;opacity:.1}#sky .dark svg>circle{opacity:0!important}#sky a path,#sky a svg>circle{transition:opacity .6s,stroke .6s,stroke-width .4s}
 #veil{position:fixed;inset:0;background:#0a1030;opacity:0;pointer-events:none;transition:opacity .6s}
 @media(max-width:700px){main{padding-bottom:46vh}#sky{gap:26px 5vw}#sky>*{width:42vw}#sky svg{height:136px}#sky .pic,#sky a:is(:hover,:focus-visible) .pic{transform:scale(1.08)}#sky b{font-size:18px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -72,7 +71,7 @@ html #mark{position:absolute}
       for (const leg of r.line) s.append(el('path', { d: 'M' + leg.map(p => (p[0] * 100).toFixed(1) + ' ' + (p[1] * 100).toFixed(1)).join('L'), pathLength: 1 }));
       r.stars.forEach(([x, y], i) => { const big = i === 0 || i === r.stars.length - 1; s.append(el('circle', { class: 'halo', cx: x * 100, cy: y * 100, r: big ? 6 : 4 }), el('circle', { cx: x * 100, cy: y * 100, r: big ? 1.3 : .9 })); });
       const c = document.createElement('span'); c.textContent = r.when; c.className = 'when'; const at = document.createElement('span'); at.textContent = r.place || r.where; at.className = 'place'; if (!r.url) box.setAttribute('aria-description', 'Not written yet'); let shape = s; if (r.pic) { const [w, h] = r.route.size; s.replaceChildren(el('image', { href: '/journal/' + r.pic, width: w, height: h })); s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.setAttribute('class', 'pic'); const road = el('path', { d: r.route.path }); s.append(road); follow(box, s, [road], w > h ? 11 : 10, r.route.back); } box.setAttribute('aria-label', [r.name, at.textContent, r.when].join(', ')); box.append(shape, at, c);      // pic: a picture of the land with the route on it, in place of the bare route
-      if (r.laps) circle(box, s, c, r); else if (r.day) import('/journal/sky/day.js?v=8').then(m => m.day(box, s, c, r)); else if (!r.pic) { follow(box, s, s.querySelectorAll('path'), 2); }
+      if (r.laps) circle(box, s, c, r); else if (r.night) import('/journal/sky/night.js?v=1').then(m => m.night(box, s)); else if (!r.pic) { follow(box, s, s.querySelectorAll('path'), 2); }
       if (r.url) box.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); veil.style.opacity = 1; setTimeout(() => location.href = box.href, 550); });
       document.getElementById('sky').append(box);
     }
