@@ -49,6 +49,7 @@ main>p{margin:4px 0 clamp(10px,2vh,24px);text-align:center;color:#c3bccb}
 html #mark{position:absolute}
   #sky .pic text.top { font: var(--type, 46px) "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif; fill: #f3e9d2; opacity: 0; transition: opacity .55s; pointer-events: none; }
   #sky .pic text.top.on { opacity: 1; }
+  #sky .pic text.top { paint-order: stroke; stroke: rgba(3,6,20,.7); stroke-width: .16em; stroke-linejoin: round; }
   #sky .pic text.top.stay { opacity: .8; }
   #sky .pic .sea path, #sky a:is(:hover, :focus-visible) .pic .sea path { stroke: url(#surf); stroke-width: 3.2; fill: none; opacity: 0; filter: none; }
   #sky a:is(:hover, :focus-visible) .pic .sea path { animation: surf 4.4s ease-in-out infinite; }
