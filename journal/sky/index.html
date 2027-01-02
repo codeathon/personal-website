@@ -96,11 +96,12 @@ html #mark{position:absolute}
     box.addEventListener('pointerenter', start); box.addEventListener('focus', () => { if (box.matches(':focus-visible')) start(); }); box.addEventListener('pointerleave', stop); box.addEventListener('blur', stop);
   }
   // `walk`: a route on a picture. At rest only the part in `rest` shows, large; pointed at, the map draws back, the rest of the route comes up and the dot walks all of it
-  function hike(box, { pic, size: [w, h], path, rest: [x, y, rw, rh] }) {
+  function hike(box, { pic, peaks, size: [w, h], path, rest: [x, y, rw, rh] }) {
     const s = el('svg', { class: 'walk', 'aria-hidden': 'true' }), still = matchMedia('(prefers-reduced-motion:reduce)').matches, both = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
     const inset = (x, y, w, h, kx, ky, up) => [x + w * (1 - kx) / 2, y + h * (1 - ky) * up, w * kx, h * ky], near = inset(x, y, rw, rh, .82, .78, .66), far = inset(0, 0, w, h, .74, .78, .6);
     const fade = el('linearGradient', { id: 'hf', gradientUnits: 'userSpaceOnUse', x1: rw * .80, x2: rw, y1: 0, y2: 0 }); fade.append(el('stop', { 'stop-color': '#fff' }), el('stop', { offset: 1, 'stop-color': '#000' })); const mask = el('mask', { id: 'hm', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: w, height: h }); mask.append(el('rect', { width: w, height: h, fill: 'url(#hf)' }));
     const part = c => { const g = el('g', { class: c }); g.append(el('image', { href: '/journal/' + pic, width: w, height: h }), el('path', { d: path })); return g; }, some = part('some'), all = part('all'), halo = el('circle', { class: 'halo', r: 24 }), dot = el('circle', { r: 6.5 }); some.setAttribute('mask', 'url(#hm)'); s.append(fade, mask, some, all, halo, dot);
+    if (peaks) { const [href, x, y, width, height] = peaks; mask.after(el('image', { href: '/journal/' + href, x, y, width, height })); }      // mountains in the empty middle, from his photos; not where the real ones stand
     const road = all.querySelector('path'); let out = 0, on = false, was = 0, gone = 0, L; const view = () => s.setAttribute('viewBox', both(near, far, out * out * (3 - 2 * out)).map(v => v.toFixed(1)).join(' ')); view();
     const put = f => { L ??= road.getTotalLength(); const p = road.getPointAtLength(L * f); for (const d of [halo, dot]) { d.setAttribute('cx', p.x); d.setAttribute('cy', p.y); } };
     const step = t => { const dt = Math.min(50, t - was) / 1000; was = t; out = Math.min(1, Math.max(0, out + (on ? dt : -dt) / .9)); view(); if (on) { gone += dt; s.classList.add('go'); put(Math.min(1, gone % 18 / 16)); } if (on || out) requestAnimationFrame(step); };
