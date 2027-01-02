@@ -19,7 +19,7 @@ n,lab,st,_=cv2.connectedComponentsWithStats(np.uint8(~sea)); main=lab==1+st[1:,4
 fit=lambda f,m=cv2.INTER_CUBIC:cv2.resize(f,(W0,H0),interpolation=m)
 dm=cv2.imread('dem.png',0).astype('f4'); dm=np.where(np.abs(dm-187)<1.5,0,dm) if 0 else dm; HT=fit(dm)/255*1.8; HT[sea|bay]=0; HT=G(np.clip(HT,0,1.8),.8)
 im=cv2.imread('land.png')[...,:3]; bad=np.uint8((im.min(2)>235)|(im.max(2)<14)); sm=cv2.resize(np.uint8(sea),(im.shape[1],im.shape[0]),interpolation=cv2.INTER_AREA)>0; bad=cv2.dilate(np.uint8(bad|cv2.dilate(np.uint8(sm),np.ones((7,7)))),np.ones((3,3))); im=cv2.inpaint(im,bad,6,cv2.INPAINT_TELEA); LC=fit(im)[...,::-1].astype('f4')/255
-WIDE=1.1; FOAM=.75
+WIDE=1.1; FOAM=.36
 PK=P*ST; sea,bay,D,I,near=S_=sea_,bay_,D_,I_,near_
 big=lambda f:np.pad(f,((P,P),(P,P))+((0,0),)*(f.ndim-2),mode='edge'); HT=np.pad(HT,P); LC=big(LC); HT[sea|bay]=0; R=R+PK; O=(O[0]-PK/KX,O[1]+PK/KY); H0,W0=HT.shape
 SOFT=6.5; HS=G(HT,SOFT)*ss(0,1.6,near)      # the land glossed over: rounded ranges, no ridges or gullies
@@ -43,7 +43,7 @@ def water(scale):       # its colours from the same picture: turquoise over the 
     fine=noise(H0,W0,7,7,31,3); mid=noise(H0,W0,34,34,32,3); big=noise(H0,W0,110,110,33,2)
     wide=2.0+1.5*np.clip(mid+.5*big,-1,2.2); f=ss(wide+1.0,wide-1.0,dd+.75*fine)      # the surf on the rocks, never the same width twice
     for o,w,a,cut in((7.5,1.25,.95,-.15),(14,1.15,.80,.25),(23,1.0,.60,.6)):      # the waves behind it: lit green on the way up, white where they break
-        u_=dd-o-1.7*mid-.9*big; brk=ss(cut-.25,cut+.35,noise(H0,W0,90,90,int(40+o),2)+.35*mid); c=c+np.array([.05,.20,.19])*(np.exp(-((u_-1.9)/1.6)**2)*.9*brk)[...,None]; f=np.maximum(f,a*brk*ss(w+.55,w-.55,np.abs(u_)+.55*fine*ss(-2,2,-u_+1)+.25*fine)); f=np.maximum(f,a*.42*brk*ss(.15,.9,fine)*ss(-4.5,-.5,u_)*(u_<0))
+        u_=dd-o-1.7*mid-.9*big; brk=ss(cut-.25,cut+.35,noise(H0,W0,90,90,int(40+o),2)+.35*mid); c=c+np.array([.05,.20,.19])*(np.exp(-((u_-1.9)/1.6)**2)*.5*brk)[...,None]; f=np.maximum(f,a*brk*ss(w+.55,w-.55,np.abs(u_)+.55*fine*ss(-2,2,-u_+1)+.25*fine)); f=np.maximum(f,a*.42*brk*ss(.15,.9,fine)*ss(-4.5,-.5,u_)*(u_<0))
     cap=ss(2.75,3.3,noise(H0,W0,9,5,77,2)+.25*t)*ss(16,40,dd); f=np.maximum(f,.7*cap)      # a few white horses far out
     isl_=edt(sea)*ST; f=np.maximum(f,.85*ss(2.2,.6,isl_+.5*fine)*(D>8)*sea)
     f=f*(FOAM*(.55+.45*ss(3,11,dd)))      # quiet enough to leave the road the brightest thing, quietest right beside it
