@@ -33,5 +33,8 @@ for off in(15,31,50,72):
         e=cv2.approxPolyDP(np.float32(e).reshape(-1,1,2),.9,False)[:,0]; o+='M'+'L'.join(f'{x:.0f} {y:.0f}' for x,y in e)
     waves.append(o)
 Q=cv2.approxPolyDP(np.float32(P).reshape(-1,1,2),1.,False)[:,0]; A,Bb=R[0]-u*.09*L,R[0]+u*1.09*L
-json.dump(dict(size=[W,H],path='M'+'L'.join(f'{x:.1f} {y:.1f}' for x,y in Q),time=15,waves=dict(lines=waves,ends=[round(float(v)) for v in(*A,*Bb)])),open('route.json','w')); print(len(Q),[len(w) for w in waves],stops)
+v=np.r_[0,np.cumsum(np.hypot(*np.diff(Q,axis=0).T))]; far=lambda p:round(float(v[np.hypot(*(Q-p).T).argmin()]/v[-1]),4)
+TOWNS=(('San Francisco',40,28,'stay'),('Santa Cruz',48,16),('Monterey',48,26),('Big Sur',46,20),('Morro Bay',46,10),('Lompoc',46,8),('Santa Barbara',-30,-112),('Los Angeles',-60,-62,'stay'))      # where he slept; the two ends are always there
+names=[[far(P[j]),round(float(P[j,0]+t[1])),round(float(P[j,1]+t[2])),t[0],'start',*t[3:]] for j,t in zip(stops,TOWNS)]
+json.dump(dict(size=[W,H],path='M'+'L'.join(f'{x:.1f} {y:.1f}' for x,y in Q),time=16,type=88,names=names,waves=dict(lines=waves,ends=[round(float(v)) for v in(*A,*Bb)])),open('route.json','w')); print(len(Q),[len(w) for w in waves],stops)
 q=np.array(Image.open('sky.webp').convert('RGBA')).astype(float)/255; b=q[...,:3]*q[...,3:]+np.array([.015,.03,.10])*(1-q[...,3:]); cv2.imwrite('/tmp/d.png',np.uint8(b*255)[...,::-1])
