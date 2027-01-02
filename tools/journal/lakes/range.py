@@ -30,6 +30,7 @@ def behind(HV,px,py,ph,fw,x0,y0,ST,ex,tp):
             if a<0 or b<0 or a>=HV.shape[1] or b>=HV.shape[0]: break
             if HV[b,a]*ex>(ph[i]+25)*ex+d*tp: r[i]=True; break
     return r
+FRONT=.8      # how softly the near side ends
 W,S_,E,N=-119.245,37.64,-119.065,37.76; ST=8.
 def crop(f,g=1): a=cv2.imread(f,0 if g else 1); H_,W_=a.shape[:2]; s=min(W_/1350,1.); w,h=1350*s,900*s; return a[int(round((H_-h)/2)):int(round((H_+h)/2)),int(round((W_-w)/2)):int(round((W_+w)/2))]
 x0,y0=(W-O[0])*KX,(O[1]-N)*KY; x1,y1=(E-O[0])*KX,(O[1]-S_)*KY; X,Y=np.meshgrid(np.arange(x0,x1,ST),np.arange(y0,y1,ST)); SH=X.shape
@@ -49,7 +50,7 @@ def render(az,pitch,ex,PX,sun=(-.62,.38,.68),fade=900,style=None):      # lookin
     n=np.dstack([-gx*ex,-gy*ex,np.ones(SH)]); n/=np.linalg.norm(n,axis=2,keepdims=True); L3=np.array([*(rt*sun[0]-fw*sun[1]),sun[2]]); L3/=np.linalg.norm(L3); lam=np.clip(n@L3,0,1); occ=np.clip(.5+(HT-G(HT,45))/420,0,1); l=np.clip(.10+1.05*lam**1.25,0,1)*(.62+.38*occ); det=np.clip(.5+(lum-G(lum,7))*2.2,0,1); l=np.clip(l*(.72+.56*det),0,1)[...,None]
     mix=lambda c,q=l: c[0]*(1-q)+c[1]*q
     col=mix(C['granite'])*(1-DARK[...,None])+mix(C['peak'])*DARK[...,None]; col=col*(1-mead[...,None]*.6)+mix(C['grass'])*mead[...,None]*.6; col=col*(1-tr[...,None])+mix(C['tree'])*tr[...,None]; col=col*(1-sn[...,None])+mix(C['snow'],np.clip(l*1.1+.1,0,1))*sn[...,None]; col=col*(1-wa[...,None])+mix(C['lake'],np.clip(.5+.15*nz,0,1)[...,None])*wa[...,None]
-    pts=np.r_[np.c_[rx,ry],[xy(37.6975,-119.196),xy(37.6895,-119.2015),xy(37.672,-119.185),xy(37.662,-119.172)]]; hull=cv2.convexHull(np.float32((pts-[x0,y0])/ST))[:,0]; m=np.zeros(SH,'u1'); cv2.fillPoly(m,[np.int32(hull)],1); dd=cv2.distanceTransform(1-m,cv2.DIST_L2,5)*ST; vv=X*fw[0]+Y*fw[1]; fd=np.where(vv<np.median(rx*fw[0]+ry*fw[1]),fade*.42,fade); fd=G(fd,40); al=1-np.clip((dd+nz*(fd*.13)-90)/fd,0,1); al=al*al*(3-2*al)
+    pts=np.r_[np.c_[rx,ry],[xy(37.6975,-119.196),xy(37.6895,-119.2015),xy(37.672,-119.185),xy(37.662,-119.172),xy(37.745,-119.125),xy(37.742,-119.15),xy(37.72,-119.092),xy(37.70,-119.076),xy(37.675,-119.074)]]; hull=cv2.convexHull(np.float32((pts-[x0,y0])/ST))[:,0]; m=np.zeros(SH,'u1'); cv2.fillPoly(m,[np.int32(hull)],1); dd=cv2.distanceTransform(1-m,cv2.DIST_L2,5)*ST; vv=X*fw[0]+Y*fw[1]; fd=np.where(vv<np.median(rx*fw[0]+ry*fw[1]),fade*FRONT,fade); fd=G(fd,40); al=1-np.clip((dd+nz*(fd*.13)-90)/fd,0,1); al=al*al*(3-2*al)
     al0=al
     if style: col,al=style(dict(l=l[...,0],al=al,col=col,lam=lam,occ=occ,det=det)); al=np.maximum(al,.0045*(al0>.004))
     K=np.array([[x0,y0],[x1,y0],[x0,y1],[x1,y1]]); U=np.arange((K@rt).min(),(K@rt).max(),PX); V=np.arange((K@fw).min(),(K@fw).max(),PX*.5); sp,cp=np.sin(np.radians(pitch)),np.cos(np.radians(pitch)); h0=2400.; scr=lambda v,h: -(v*sp+(h-h0)*ex*cp)/PX; oy=scr(V[-1],4010)-20; H_=int(scr(V[0],2200)-oy)+30

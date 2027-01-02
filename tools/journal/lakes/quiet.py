@@ -1,4 +1,4 @@
-"""The Ritter Range by moonlight for the sky: `two` is the one in use; `one`, `ridges` and `skyline` are the other ways that were tried."""
+"""The Ritter Range by moonlight for the sky: `three` is the one in use, seen from the lakes end, down the valley to where he set off; the others are ways that were tried."""
 from range import *; import cairocffi as cairo,json
 nl,lab,st,_=cv2.connectedComponentsWithStats(np.uint8(wa>.5)); dr=np.ones(SH,'u1'); cv2.polylines(dr,[np.int32(np.c_[(rx-x0)/ST,(ry-y0)/ST])],False,0,1); dr=cv2.distanceTransform(dr,cv2.DIST_L2,5)*ST
 big=np.zeros(nl,bool)
@@ -14,6 +14,10 @@ def one(d):      # the peaks in his colours, the land below them gone
     A=d['al']*ss(3120,3520,G(HT,5)); c=d['col']; m=c.mean(2,keepdims=True); return water((m+(c-m)*.8)*np.array([.78,.84,.95]),A*.9)
 def two(d):      # moonlight: only the faces that catch the light
     l=np.clip(d['lam']**1.6*(.55+.45*d['occ'])*(.7+.6*d['det']),0,1); hi=ss(2600,3500,HT); return water(slate(l*(.45+.55*hi)),d['al']*np.clip(l*1.25-.16,0,1)*(.07+.80*hi**1.6))
+wide=ss(2600,500,dr)
+def three(d):      # moonlight on all of it: the range bright, the ground under the trail dim but there, and nothing between them missing
+    l=np.clip(d['lam']**1.35*(.55+.45*d['occ'])*(.7+.6*d['det']),0,1); hi=ss(2550,3500,HT); c=slate(l*(.34+.66*hi)); f=tr*(1-hi); c=c*(1-.5*f[...,None])+np.array([.10,.17,.19])*(.6+1.5*l[...,None])*.5*f[...,None]
+    ground=(.50+.45*l)*wide*.92; peaks=np.clip(l*1.25-.05,0,1)*(.25+.72*hi); return water(c,ss(.02,.75,d['al'])*np.maximum(ground,peaks))
 def none(d): return water(d['col']*0+.1,d['al']*0)
 def cont(d):
     step=70.; w=np.clip(gr,.12,9)*ST*.62; q=np.abs((HT+step/2)%step-step/2); ln=np.clip(1.25-q/w,0,1); hi=ss(2500,3700,HT)[...,None]; c=np.array([.22,.30,.50])*(1-hi)+np.array([.86,.91,1.])*hi; return water(c,d['al']*ln*(.30+.60*hi[...,0]))
@@ -38,7 +42,7 @@ def skyline(c,I,s,pad):      # only the crest against the sky, one fine line, wi
         g=cairo.LinearGradient(0,Y_[k],0,Y_[k]+120); g.add_color_stop_rgba(0,.50,.60,.84,.26*e[k]); g.add_color_stop_rgba(1,.50,.60,.84,0); c.set_source(g); c.rectangle(X_[k],Y_[k],X_[k+3]-X_[k]+.35,120); c.fill()
     for k in range(0,len(i)-3,3): c.move_to(X_[k],Y_[k]); c.line_to(X_[k+3],Y_[k+3]); c.set_source_rgba(.88,.93,1,.85*e[k]); c.set_line_width(2.4); c.stroke()
 G2=G(HT,2.2)
-def draw(name,style,rid=False,W0=900,pad=70,text=34,view=(240,34,1.35),trail=.62):
+def draw(name,style,rid=False,W0=900,pad=70,text=34,view=(240,34,1.35),trail=.62,marks=None):
     _,_,_,I0=render(*view,7); o,P,hid,I=render(*view,7,style=style); 
     # the same frame for every style
     bw=I0['bb'][2]-I0['bb'][0]; bh=I0['bb'][3]-I0['bb'][1]; z=np.zeros((bh,bw,4),'f4'); dx=I['bb'][0]-I0['bb'][0]; dy=I['bb'][1]-I0['bb'][1]; h,w=o.shape[:2]; sx,sy=max(0,-dx),max(0,-dy); h=min(h-sy,bh-max(dy,0)); w=min(w-sx,bw-max(dx,0)); z[max(dy,0):max(dy,0)+h,max(dx,0):max(dx,0)+w]=o[sy:sy+h,sx:sx+w]; P=P+[dx,dy]
@@ -53,6 +57,10 @@ def draw(name,style,rid=False,W0=900,pad=70,text=34,view=(240,34,1.35),trail=.62
             i=int(np.argmin(abs(T-a))); v=P[int(np.argmin(abs(T-a-28)))]-P[int(np.argmin(abs(T-a+28)))]; v=v if v[0]>0 else -v; an=np.arctan2(v[1],v[0]); w_=[c.text_extents(t)[4]+text*.18 for t in txt]; c.save(); c.translate(*(P[i]+np.array([-np.sin(an),np.cos(an)])*side)); c.rotate(an); x=-sum(w_)/2; c.set_source_rgba(1,.93,.76,.62)
             for t,w1 in zip(txt,w_): c.move_to(x,text*.35); c.show_text(t); x+=w1
             c.restore()
+    for txt,(x_,y_),(dx,dy),an in marks or ():      # letters beside the trail nearest to x_,y_
+        i=int(np.argmin(np.hypot(P[:,0]-x_,P[:,1]-y_))); c.select_font_face('Liberation Serif',0,0); c.set_font_size(34); w_=[c.text_extents(t)[4]+6 for t in txt]; c.save(); c.translate(*(P[i]+np.array([dx,dy]))); c.rotate(np.radians(an)); x=-sum(w_)/2
+        for t,w1 in zip(txt,w_): c.move_to(x,12); c.text_path(t); x+=w1
+        c.set_source_rgba(.02,.03,.08,.55); c.set_line_width(6); c.stroke_preserve(); c.set_source_rgba(1,.93,.76,.85); c.fill(); c.restore()
     S.write_to_png(name); return P,(b.shape[1],b.shape[0])
 if __name__=='__main__':
-    from PIL import Image; P,size=draw('sky_range.png',two); Image.open('sky_range.png').save('sky_range.webp',quality=88,method=6); Q=cv2.approxPolyDP(np.float32(P).reshape(-1,1,2),.5,False)[:,0]; json.dump(dict(size=size,path='M'+'L'.join(f'{x:.1f} {y:.1f}' for x,y in Q)),open('sky_range.json','w')); print(size,len(Q))
+    from PIL import Image; P,size=draw('sky_range.png',three,view=(140,34,1.35),trail=0,text=0,marks=(('PCT',(325,300),(-36,0),84),('JMT',(493,470),(66,10),4))); Image.open('sky_range.png').save('sky_range.webp',quality=88,method=6); Q=cv2.approxPolyDP(np.float32(P).reshape(-1,1,2),.5,False)[:,0]; json.dump(dict(size=size,soft=.72,time=15,path='M'+'L'.join(f'{x:.1f} {y:.1f}' for x,y in Q)),open('sky_range.json','w')); print(size,len(Q))
